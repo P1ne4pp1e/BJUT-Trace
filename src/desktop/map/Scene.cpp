@@ -149,7 +149,7 @@ void main() {
     vec3 p = shadePos - vec3(0.0, 0.0, bias);
     vec2 a = vec2(sampleStep*0.72, sampleStep*0.22);
     vec2 b = vec2(-a.y, a.x);
-    float lit = 0.25 * (shadow2D(sun, p+vec3(a,0)).r + shadow2D(sun, p-vec3(a,0)).r
+    float lit = lightPass==2 ? shadow2D(sun,p).r : 0.25 * (shadow2D(sun, p+vec3(a,0)).r + shadow2D(sun, p-vec3(a,0)).r
                       + shadow2D(sun, p+vec3(b,0)).r + shadow2D(sun, p-vec3(b,0)).r);
     vec3 ink = color*mix(vec3(0.78,0.815,0.84), vec3(1.0), lit);
     // 不透明场景借用 alpha 通道存储图元编号。拾取与屏幕共享同一深度测试。
@@ -358,16 +358,16 @@ void Scene::makeShadowMap(Model& model, bool indoor) {
     glDeleteFramebuffers(1, &fbo);
 }
 
-void Scene::draw(const SceneView& view, bool shadow) {
+void Scene::draw(const SceneView& view, bool shadow, bool motion) {
     const auto& model = view.indoor ? library : campus;
     auto id = [&](const char* name) { return glGetUniformLocation(program, name); };
     auto& cam = view.camera;
     double a = cam.yaw * numbers::pi / 180, e = cam.pitch * numbers::pi / 180;
-    glUniform1i(id("lightPass"), shadow ? 1 : 0);
+    glUniform1i(id("lightPass"), shadow ? 1 : motion ? 2 : 0);
     glUniform1i(id("sun"), 0);
     glUniform1f(id("sampleStep"), 1.f / (view.indoor ? 2048 : 4096));
-    glUniform4f(id("frame"), 2.f / float(view.width), 2.f / float(view.height), view.indoor ? 640.f : 2000.f,
-                view.indoor ? 20.f : 64.f);
+    glUniform4f(id("frame"), 2.f / float(view.width), (motion ? -2.f : 2.f) / float(view.height),
+                view.indoor ? 640.f : 2000.f, view.indoor ? 20.f : 64.f);
     glUniform4f(id("camera"), float(cam.center.x), float(cam.center.y), float(cam.z), float(cam.scale));
     glUniform4f(id("angle"), float(cos(a)), float(sin(a)), float(cos(e)), float(sin(e)));
     glBindTexture(GL_TEXTURE_2D, shadow ? 0 : model.shadows);
@@ -394,16 +394,20 @@ void Scene::draw(const SceneView& view, bool shadow) {
 
 void Scene::render(const SceneView& view, bool fast) {
     ratio = fast || int64_t(view.width) * view.height > 3300000 ? 1 : 2;
-    main.resize(view.width * ratio, view.height * ratio);
+    if (!fast) main.resize(view.width * ratio, view.height * ratio);
     resolved.resize(view.width, view.height);
-    glBindFramebuffer(Frame, main.frame);
-    glViewport(0, 0, main.w, main.h);
+    // 交互帧直接按屏幕行序绘制到读回缓冲，省去中间一次整屏翻转。
+    auto& target = fast ? resolved : main;
+    glBindFramebuffer(Frame, target.frame);
+    glViewport(0, 0, target.w, target.h);
     glClearColor(.908f, .94f, .946f, 0.f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    draw(view, false);
-    glBindFramebuffer(WriteFrame, resolved.frame);
-    glBlitFramebuffer(0, 0, main.w, main.h, 0, resolved.h, resolved.w, 0, GL_COLOR_BUFFER_BIT, GL_LINEAR);
-    glBindFramebuffer(ReadFrame, resolved.frame);
+    draw(view, false, fast);
+    if (!fast) {
+        glBindFramebuffer(WriteFrame, resolved.frame);
+        glBlitFramebuffer(0, 0, main.w, main.h, 0, resolved.h, resolved.w, 0, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+        glBindFramebuffer(ReadFrame, resolved.frame);
+    }
     image.resize(size_t(resolved.w) * resolved.h);
     glReadPixels(0, 0, resolved.w, resolved.h, BGRA, GL_UNSIGNED_BYTE, image.data());
     glBindFramebuffer(Frame, 0);

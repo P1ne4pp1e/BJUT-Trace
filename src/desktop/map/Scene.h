@@ -45,7 +45,7 @@ private:
         void clear();
     };
     void makeShadowMap(Model& model, bool library);
-    void draw(const SceneView& view, bool shadow);
+    void draw(const SceneView& view, bool shadow, bool motion = false);
     std::vector<DWORD> image;
     Model campus, library;
     HWND handle = nullptr;

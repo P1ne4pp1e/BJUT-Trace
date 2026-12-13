@@ -237,6 +237,33 @@ bool Frame::verify(const wstring& folder) {
     layout(1920, 1000, 1.5);
     resetView();
     save(L"highdpi");
+    layout(3073, 1825, 2.);
+    action(Action::View3);
+    resetView();
+    startDrag({690, 699}, true);
+    OnMouseMove(MK_RBUTTON, {815, 745});
+    save(L"moving");
+    int countTiles = tileRenders;
+    OnMouseMove(MK_RBUTTON, {816, 745});
+    paint();
+    ensure(tileRenders - countTiles < 4 && hitAt({mapW() - 44, top + 42}).action == Action::View3,
+           "moving labels reuse bitmaps and retain control hit areas");
+    int library = placeIndex("library");
+    auto roof = project(places[library].center, 37.6);
+    auto movingPixels = scene.pixels().size();
+    ensure(objectAt(roof) == library + 1, "odd-sized drag keeps labels and object ids aligned");
+    endDrag({815, 745}, true);
+    save(L"settled");
+    ensure(scene.pixels().size() > 3 * movingPixels && objectAt(roof) == library + 1,
+           "release restores full detail without changing the selected building");
+    CPoint pointer(825, 600);
+    ClientToScreen(&pointer);
+    OnMouseWheel(0, WHEEL_DELTA, pointer);
+    paint();
+    ensure(scene.pixels().size() == movingPixels, "wheel uses motion resolution");
+    OnTimer(5);
+    paint();
+    ensure(scene.pixels().size() > 3 * movingPixels, "wheel restores detail at rest");
     verifyBusiness(folder);
     log << "PASS  application workflow (see business.txt)" << endl;
     return true;

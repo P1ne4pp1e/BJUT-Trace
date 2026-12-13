@@ -78,6 +78,8 @@ void Frame::OnDestroy() {
 
 void Frame::layout(int w, int h, double zoomFactor) {
     panelDirty = contentDirty = true;
+    pinCache.clear();
+    toolCache = {};
     deviceW = w;
     deviceH = h;
     unit = max(.5, min({zoomFactor, w / 1060., h / 672.}));
@@ -159,10 +161,11 @@ void Frame::zoom(double amount, Point fixed) {
     Point before = camera.ground(offset);
     camera.scale = clamp(camera.scale * amount, indoor ? .65 : .15, indoor ? 14. : 9.);
     camera.center = camera.center + (before - camera.ground(offset));
-    redraw();
+    redrawMap(true);
 }
 
 void Frame::filter() {
+    pinCache.clear();
     Filter f = extra;
     if (mode == Mode::Browse) static_cast<Location&>(f) = selected;
     f.kind = kind;
@@ -586,6 +589,12 @@ void Frame::dispatch(Action what, int arg) {
 
 void Frame::OnTimer(UINT_PTR id) {
     if (closing) return;
+    if (id == 5) {
+        KillTimer(5);
+        wheelMotion = false;
+        redrawMap(true);
+        return;
+    }
     if (id == 3 || id == 4) {
         if (!modal && !dragging && !IsIconic()) synchronize(false);
         return;
@@ -613,7 +622,7 @@ Hit Frame::hitAt(Point p) const {
 }
 
 int Frame::objectAt(Point p) const {
-    return inView(p) ? scene.pick(int(p.x * unit), int((p.y - top) * unit)) : 0;
+    return inView(p) ? scene.pick(int(p.x * unit / pixelStep), int((p.y - top) * unit / pixelStep)) : 0;
 }
 
 void Frame::clickedMap(Point p) {
@@ -709,6 +718,7 @@ void Frame::OnRButtonUp(UINT, CPoint p) {
 }
 
 void Frame::OnCaptureChanged(CWnd* wnd) {
+    if (dragging && moved) redraw();
     dragging = false;
     CFrameWnd::OnCaptureChanged(wnd);
 }
@@ -741,9 +751,10 @@ void Frame::OnMouseMove(UINT, CPoint pos) {
     bool mapHover = hub == Hub::Campus && inView(p) && inView(mouse);
     auto hit = hitAt(p);
     bool change = hit.action != hitAt(mouse).action || hit.arg != hitAt(mouse).arg;
+    if (change) toolCache = {};
     mouse = p;
     int code = hub == Hub::Campus && hit.action == Action::None && inView(p)
-                   ? scene.hoverId(int(p.x * unit), int((p.y - top) * unit))
+                   ? scene.hoverId(int(p.x * unit / pixelStep), int((p.y - top) * unit / pixelStep))
                    : 0;
     if (hit.action != Action::None || code)
         ::SetCursor(LoadCursor(nullptr, IDC_HAND));
@@ -764,9 +775,10 @@ BOOL Frame::OnMouseWheel(UINT, short delta, CPoint p) {
     if (help) return TRUE;
     if (hub != Hub::Campus)
         action(delta < 0 ? Action::Next : Action::Prev);
-    else if (inView(pt))
+    else if (inView(pt)) {
+        wheelMotion = snapshot || SetTimer(5, 112, nullptr) != 0;
         zoom(pow(1.145, double(delta) / 120), pt);
-    else if (pt.x >= mapW())
+    } else if (pt.x >= mapW())
         action(delta < 0 ? Action::Next : Action::Prev);
     return TRUE;
 }

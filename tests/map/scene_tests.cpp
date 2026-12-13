@@ -79,6 +79,13 @@ int sceneTests() try {
             throw runtime_error("cached hover and precision pick must agree on the roof");
     }
     cout << "PASS  cached mouse hover and click bounds" << endl;
+    v.camera = {{932, 714}, 0, 0, 90, .62};
+    scene.render(v, true);
+    auto landmark = places[placeIndex("field_n")];
+    auto position = v.camera.screen(landmark.center, 0);
+    if (scene.hoverId(int(position.x + 720), int(position.y + 432)) != placeIndex("field_n") + 1)
+        throw runtime_error("motion image flipped");
+    cout << "PASS  motion buffer orientation" << endl;
     v.indoor = true;
     v.camera = {{50, 85}, 100, -33, 26, 2.85};
     scene.render(v, false);

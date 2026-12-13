@@ -29,22 +29,28 @@ gd::Bitmap& Frame::paint() {
     const int pixelsW = int(round(mapW() * unit)), pixelsH = deviceH - int(round(top * unit));
     if (dirty) {
         SceneView v;
-        v.width = pixelsW;
-        v.height = pixelsH;
+        // 高分辨率拖动只减小三维底图，地名、图标、控件始终按屏幕原始分辨率绘制。
+        bool motion = (dragging && moved && (rightDrag || press.action != Action::Seek)) || wheelMotion;
+        pixelStep = motion && int64_t(pixelsW) * pixelsH > 2050000 ? 2 : 1;
+        v.width = (pixelsW + pixelStep - 1) / pixelStep;
+        v.height = (pixelsH + pixelStep - 1) / pixelStep;
         v.camera = camera;
-        v.camera.scale *= unit;
+        v.camera.scale *= unit / pixelStep;
         v.indoor = indoor;
         v.level = selected.level >= 1 && selected.level <= 4 ? selected.level : 0;
         v.heat = mode == Mode::Heat;
         v.totals = totals;
         v.target = indoor ? selected.zone : detail >= 0 ? records[detail].place : selected.place;
-        scene.render(v, dragging && moved);
+        scene.render(v, motion);
         ++sceneFrames;
         dirty = false;
     }
     markTime(0);
-    surface.copyMap(scene.pixels(), pixelsW, pixelsH);
+    surface.copyMap(scene.pixels(), pixelsW, pixelsH, pixelStep == 2);
     markTime(1);
+    reuseTiles = (dragging && moved) || playing || wheelMotion || (mode == Mode::Route && !panelDirty);
+    if (panelDirty) toolCache = {};
+    if (pinCache.size() != places.size()) pinCache.resize(places.size());
     hits.clear();
     gd::Graphics g(&buffer);
     g.ScaleTransform(float(unit), float(unit));

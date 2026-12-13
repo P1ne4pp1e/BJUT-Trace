@@ -41,9 +41,13 @@ bool Surface::resize(int width, int height) {
     fill_n(pixels, size_t(w) * h, Paper);
     return true;
 }
-void Surface::copyMap(const vector<DWORD>& source, int width, int height) {
-    if (width > w || height > h || source.size() != size_t(width) * height)
-        throw runtime_error("mismatched map dimensions");
+void Surface::copyMap(const vector<DWORD>& source, int width, int height, bool expand) {
+    auto expected = expand ? size_t((width + 1) / 2) * ((height + 1) / 2) : size_t(width) * height;
+    if (width > w || height > h || source.size() != expected) throw runtime_error("mismatched map dimensions");
+    if (expand) {
+        expandMap(source.data(), width, height);
+        return;
+    }
     auto dst = pixels + size_t(h - height) * w;
     auto src = source.data();
     for (int y = 0; y < height; ++y, src += width, dst += w)

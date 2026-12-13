@@ -275,7 +275,23 @@ private:
     void markTime(int pos) {
         if (measuring) stamp[pos] = std::chrono::steady_clock::now();
     }
+    struct Tile {
+        std::unique_ptr<Gdiplus::Bitmap> image;
+        std::vector<Hit> controls;
+        int key = -1, w = 0, h = 0;
+    };
+    struct Pin {
+        Tile tile;
+        double normalWidth = 0, activeWidth = 0;
+    };
+    std::vector<Pin> pinCache;
+    std::array<Tile, 3> toolCache;
+    int tileRenders = 0;
+    bool reuseTiles = false;
+    void drawTile(Draw& out, Tile& tile, int state, Box region, const std::function<void(Draw&)>& render);
     Surface surface;
+    bool wheelMotion = false;
+    int pixelStep = 1;
     std::vector<Hit> panelHits;
     bool panelDirty = true, contentDirty = true;
     int sceneFrames = 0, panelFrames = 0;

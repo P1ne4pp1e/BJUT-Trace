@@ -42,6 +42,7 @@
     <ClCompile Include="app\Run.cpp" />
     <ClCompile Include="map\Labels.cpp" />
     <ClCompile Include="map\Scene.cpp" />
+    <ClCompile Include="map\Tile.cpp" />
     <ClCompile Include="ui\Details.cpp" />
     <ClCompile Include="ui\Draw.cpp" />
     <ClCompile Include="ui\ExchangeView.cpp" />
@@ -49,6 +50,7 @@
     <ClCompile Include="ui\Interface.cpp" />
     <ClCompile Include="ui\Sheet.cpp" />
     <ClCompile Include="ui\Surface.cpp" />
+    <ClCompile Include="ui\Upscale.cpp" />
     <ClCompile Include="verification\BusinessTests.cpp" />
     <ClCompile Include="verification\Capture.cpp" />
     <ClCompile Include="verification\MapTests.cpp" />

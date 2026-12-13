@@ -21,13 +21,8 @@ void Frame::labels(Draw& d) {
         if (pos.x < -1 || pos.x > mapW() || pos.y < top + 3 || pos.y > height) continue;
         // 从已有帧读出前景编号，避免把被挡住的广场标签画到屋顶上。
         if (!flat && i != focus && !totals[i]) {
-            int row = int((pos.y - top) * unit), col = int(pos.x * unit);
-            int stride = int(round(mapW() * unit));
-            size_t offset = size_t(row) * stride + col;
-            if (col >= 0 && col < stride && offset < scene.pixels().size()) {
-                int visible = int(scene.pixels()[offset] >> 24);
-                if (visible && visible != i + 1) continue;
-            }
+            int visible = scene.hoverId(int(pos.x * unit / pixelStep), int((pos.y - top) * unit / pixelStep));
+            if (visible && visible != i + 1) continue;
         }
         int rank = i == focus ? -100 : totals[i] ? p.rank - 18 - totals[i] : p.rank;
         order.push_back({i, rank, totals[i], signs[i], pos});
@@ -58,7 +53,10 @@ void Frame::labels(Draw& d) {
         if (mode == Mode::Heat) hue = a.count >= 3 ? 0xFFB94830 : a.count == 2 ? 0xFFCF631E : 0xFFC6821F;
         double font = active ? 14. : 12.6;
         double size = counted ? (mode == Mode::Heat ? min(40., 21. + a.count * 4) : 25.) : 0;
-        double w = name ? (d.measure(p.name, font, true) + 19 + size) : size;
+        auto& pin = pinCache.at(a.index);
+        auto& measured = active ? pin.activeWidth : pin.normalWidth;
+        if (name && !measured) measured = d.measure(p.name, font, true);
+        double w = name ? measured + 19 + size : size;
         double h = max(size, active ? 32. : 26.);
         Box cell{};
         bool canPlace = false;
@@ -94,23 +92,27 @@ void Frame::labels(Draw& d) {
             d.path({a.point, cell.center()}, active ? Pine : 0xAA527577, 1.2);
             d.disk(a.point, 2.8, counted ? hue : Pine, Paper, 1);
         }
-        if (name) {
-            Ink bg = active ? Pine : 0xF8FFFFFF;
-            d.rect({cell.x, cell.y + 1.4, w, h + .9}, 0x2827484D, 9);
-            d.rect(cell, bg, 9, active ? Paper : 0x6CC8D5D2, 1);
-            d.text(p.name, {cell.x + size, cell.y - .6, w - size, h}, font, active ? Paper : Deep, true, 1);
-        }
-        if (counted) {
-            Point dot{cell.x + size * .5 + (name ? 2.4 : 0), cell.center().y};
-            if (a.mixed == 3 && mode != Mode::Heat) hue = 0xFF384963;
-            double r = size * .5 - (name ? 2.1 : .2);
-            if (a.mixed != 2 || mode == Mode::Heat)
-                d.disk(dot, r, hue, Paper, name ? 1.2 : 2);
-            else
-                d.rect({dot.x - r, dot.y - r, r * 2, r * 2}, hue, 6, Paper, 2);
-            d.text(to_wstring(a.count), {dot.x - r - 1, dot.y - r - .55, 2 * r + 2, 2 * r}, minimal ? 12 : 12.6,
-                   Paper, true, 1);
-        }
+        int state = (name ? 1 : 0) | (active ? 2 : 0) | (minimal ? 4 : 0);
+        drawTile(d, pin.tile, state, cell.pad(4), [&](Draw& canvas) {
+            if (name) {
+                Ink bg = active ? Pine : 0xF8FFFFFF;
+                canvas.rect({cell.x, cell.y + 1.4, w, h + .9}, 0x2827484D, 9);
+                canvas.rect(cell, bg, 9, active ? Paper : 0x6CC8D5D2, 1);
+                canvas.text(p.name, {cell.x + size, cell.y - .6, w - size, h}, font, active ? Paper : Deep,
+                            true, 1);
+            }
+            if (counted) {
+                Point dot{cell.x + size * .5 + (name ? 2.4 : 0), cell.center().y};
+                if (a.mixed == 3 && mode != Mode::Heat) hue = 0xFF384963;
+                double r = size * .5 - (name ? 2.1 : .2);
+                if (a.mixed != 2 || mode == Mode::Heat)
+                    canvas.disk(dot, r, hue, Paper, name ? 1.2 : 2);
+                else
+                    canvas.rect({dot.x - r, dot.y - r, r * 2, r * 2}, hue, 6, Paper, 2);
+                canvas.text(to_wstring(a.count), {dot.x - r - 1, dot.y - r - .55, 2 * r + 2, 2 * r},
+                            minimal ? 12 : 12.6, Paper, true, 1);
+            }
+        });
         hot(cell.pad(1), Action::Place, a.index);
     }
     if (!dragging && !snapshot && hover && hover <= int(places.size()) && hitAt(mouse).action == Action::None &&
@@ -282,23 +284,44 @@ void Frame::legend(Draw& d) {
 
 void Frame::mapTools(Draw& d) {
     Box sb{20, top + 20, 302, 46};
-    d.shadow(sb, 12);
-    d.rect(sb, Paper, 12, GetFocus() == &searchBox ? Teal : 0x2D96AAAA);
-    d.icon(Icon::Search, {42, top + 43}, Muted, 21);
-    if (snapshot) d.text(query.empty() ? L"搜索地点、楼层或物品" : query, {63, top + 21, 221, 43}, 14.3, Muted);
-    if (!query.empty())
-        button(d, {285, top + 25, 32, 36}, Action::ClearSearch, 0, L"", 0, Muted, 13, false, Icon::Cross);
+    drawTile(d, toolCache[0], int(GetFocus() == &searchBox), sb.pad(9), [&](Draw& canvas) {
+        canvas.shadow(sb, 12);
+        canvas.rect(sb, Paper, 12, GetFocus() == &searchBox ? Teal : 0x2D96AAAA);
+        canvas.icon(Icon::Search, {42, top + 43}, Muted, 21);
+        if (snapshot)
+            canvas.text(query.empty() ? L"搜索地点、楼层或物品" : query, {63, top + 21, 221, 43}, 14.3, Muted);
+        if (!query.empty())
+            button(canvas, {285, top + 25, 32, 36}, Action::ClearSearch, 0, L"", 0, Muted, 13, false,
+                   Icon::Cross);
+    });
     Box view{mapW() - 126, top + 20, 106, 42};
-    d.shadow(view, 11);
-    d.rect(view, Paper, 11);
-    button(d, {view.x + 4, view.y + 4, 48, 34}, Action::View2, 0, L"2D", flat ? Pine : Paper,
-           flat ? Paper : Body, 14, true);
-    button(d, {view.x + 54, view.y + 4, 48, 34}, Action::View3, 0, L"3D", flat ? Paper : Pine,
-           flat ? Body : Paper, 14, true);
+    drawTile(d, toolCache[1], int(flat), view.pad(9), [&](Draw& canvas) {
+        canvas.shadow(view, 11);
+        canvas.rect(view, Paper, 11);
+        button(canvas, {view.x + 4, view.y + 4, 48, 34}, Action::View2, 0, L"2D", flat ? Pine : Paper,
+               flat ? Paper : Body, 14, true);
+        button(canvas, {view.x + 54, view.y + 4, 48, 34}, Action::View3, 0, L"3D", flat ? Paper : Pine,
+               flat ? Body : Paper, 14, true);
+    });
     double x = mapW() - 41, y = height - 260;
     Box tools{x - 21, y, 42, 239};
-    d.shadow(tools, 12);
-    d.rect(tools, Paper, 12);
+    drawTile(d, toolCache[2], int(showLabels), tools.pad(9), [&](Draw& canvas) {
+        canvas.shadow(tools, 12);
+        canvas.rect(tools, Paper, 12);
+        canvas.text(L"N", {x - 12, y + 1, 24, 15}, 10.5, Body, true, 1);
+        hot({x - 21, y, 42, 52}, Action::Compass);
+        int index = 0;
+        for (auto [actionId, icon] : array<pair<Action, Icon>, 4>{{{Action::ZoomIn, Icon::Plus},
+                                                                   {Action::ZoomOut, Icon::Minus},
+                                                                   {Action::Home, Icon::Fit},
+                                                                   {Action::Labels, Icon::Eye}}}) {
+            auto start = y + 54 + index * 46;
+            canvas.path({{x - 11, start}, {x + 11, start}}, Border, .9);
+            button(canvas, {x - 18, start + 4, 36, 38}, actionId, 0, L"", 0,
+                   !showLabels && actionId == Action::Labels ? 0xFFB3C5BE : Body, 14, false, icon);
+            ++index;
+        }
+    });
     Point compass{x, y + 29};
     double a = camera.yaw * numbers::pi / 180.;
     auto needle = [&](double r, double s) {
@@ -306,19 +329,6 @@ void Frame::mapTools(Draw& d) {
     };
     d.fill({needle(0, 13), needle(-5.6, -1), needle(5.6, -1)}, 0xFFD4573D);
     d.fill({needle(0, -13), needle(-5.6, -1), needle(5.6, -1)}, 0xFF628387);
-    d.text(L"N", {x - 12, y + 1, 24, 15}, 10.5, Body, true, 1);
-    hot({x - 21, y, 42, 52}, Action::Compass);
-    int index = 0;
-    for (auto [actionId, icon] : array<pair<Action, Icon>, 4>{{{Action::ZoomIn, Icon::Plus},
-                                                               {Action::ZoomOut, Icon::Minus},
-                                                               {Action::Home, Icon::Fit},
-                                                               {Action::Labels, Icon::Eye}}}) {
-        auto start = y + 54 + index * 46;
-        d.path({{x - 11, start}, {x + 11, start}}, Border, .9);
-        button(d, {x - 18, start + 4, 36, 38}, actionId, 0, L"", 0,
-               !showLabels && actionId == Action::Labels ? 0xFFB3C5BE : Body, 14, false, icon);
-        ++index;
-    }
     legend(d);
     wstring hint = message;
     if (hint.empty()) {

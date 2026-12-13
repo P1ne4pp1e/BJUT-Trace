@@ -10,12 +10,13 @@ public:
     ~Surface();
     Surface(const Surface&) = delete;
     bool resize(int width, int height);
-    void copyMap(const std::vector<DWORD>& source, int width, int height);
+    void copyMap(const std::vector<DWORD>& source, int width, int height, bool expand);
     void present(HDC target) const;
     Gdiplus::Bitmap& bitmap() const { return *view; }
 
 private:
     void release();
+    void expandMap(const DWORD* src, int width, int height);
     HDC memory = nullptr;
     HBITMAP dib = nullptr;
     HGDIOBJ original = nullptr;
