@@ -38,6 +38,8 @@ void Frame::benchmark(const wstring& folder) {
                 startDrag({440, 440}, true);
             else
                 demoPath();
+            auto mapFrames = sceneFrames;
+            auto uiFrames = panelFrames;
             vector<double> ms;
             constexpr int samples = 150;
             for (int i = -12; i < samples; ++i) {
@@ -51,6 +53,8 @@ void Frame::benchmark(const wstring& folder) {
                 if (i >= 0)
                     ms.push_back(chrono::duration<double, milli>(chrono::steady_clock::now() - start).count());
             }
+            if (sceneFrames - mapFrames != (rotate ? samples + 12 : 1) || panelFrames - uiFrames != 1)
+                throw runtime_error("unexpected scene or panel update counts");
             if (rotate) endDrag({900, 440}, true);
             for (size_t i = 0; i < ms.size(); ++i)
                 raw << name << "," << w << "," << i << "," << ms[i] << '\n';

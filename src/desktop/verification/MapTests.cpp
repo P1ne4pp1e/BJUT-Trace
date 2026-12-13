@@ -31,8 +31,7 @@ bool Frame::verify(const wstring& folder) {
         log << "PASS  " << title << endl;
     };
     auto save = [&](const wchar_t* name) {
-        gd::Bitmap buffer(deviceW, deviceH, PixelFormat32bppRGB);
-        paint(buffer);
+        auto& buffer = paint();
         auto file = output / (wstring(name) + L".png");
         ensure(buffer.Save(file.c_str(), &encoder) == gd::Ok, "save " + file.filename().string());
     };
@@ -85,6 +84,10 @@ bool Frame::verify(const wstring& folder) {
     layout(1600, 965, 1.);
     changeMode(Mode::Browse);
     save(L"overview");
+    auto frames = sceneFrames, panels = panelFrames;
+    auto handle = paint().GetWidth();
+    ensure(handle == UINT(deviceW) && sceneFrames == frames && panelFrames == panels,
+           "a clean surface is reused");
     ensure(none_of(hits.begin(), hits.end(), [](const Hit& h) { return h.action == Action::Library; }),
            "campus overview prioritizes records and has no building shortcut");
     auto initial = camera;
@@ -151,8 +154,12 @@ bool Frame::verify(const wstring& folder) {
     action(Action::Seek, 400);
     ensure(playback(legs, play).stop == 1, "pause between library entrances");
     save(L"pause");
+    frames = sceneFrames;
+    panels = panelFrames;
     action(Action::Seek, 570);
     save(L"route");
+    ensure(sceneFrames == frames && panelFrames == panels, "timeline skips static panel and GL draws");
+    ensure(hitAt({width - 80, 34}).action == Action::Add, "cached header still accepts clicks");
     action(Action::Record, shown.front());
     addStop(placeIndex("gate_s"));
     ensure(detail == -1 && stops.size() == 5, "adding a stop restores route list");

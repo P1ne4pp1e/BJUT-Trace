@@ -48,6 +48,7 @@
     <ClCompile Include="ui\HubView.cpp" />
     <ClCompile Include="ui\Interface.cpp" />
     <ClCompile Include="ui\Sheet.cpp" />
+    <ClCompile Include="ui\Surface.cpp" />
     <ClCompile Include="verification\BusinessTests.cpp" />
     <ClCompile Include="verification\Capture.cpp" />
     <ClCompile Include="verification\MapTests.cpp" />
@@ -60,6 +61,7 @@
     <ClInclude Include="map\Scene.h" />
     <ClInclude Include="ui\Draw.h" />
     <ClInclude Include="ui\Sheet.h" />
+    <ClInclude Include="ui\Surface.h" />
   </ItemGroup>
   <ItemGroup>
     <Image Include="..\..\assets\demo\earbuds.jpg" />

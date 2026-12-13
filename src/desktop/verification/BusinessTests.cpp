@@ -11,8 +11,7 @@ void Frame::verifyBusiness(const wstring& folder) {
         log << "PASS  " << desc << endl;
     };
     auto draw = [&](wstring name = L"") {
-        Gdiplus::Bitmap canvas(deviceW, deviceH, PixelFormat32bppRGB);
-        paint(canvas);
+        auto& canvas = paint();
         if (name.empty()) return;
         CLSID png{};
         CLSIDFromString(L"{557CF406-1A04-11D3-9A73-0000F81EF32E}", &png);

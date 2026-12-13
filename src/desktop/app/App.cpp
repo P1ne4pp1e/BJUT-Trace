@@ -77,6 +77,7 @@ void Frame::OnDestroy() {
 }
 
 void Frame::layout(int w, int h, double zoomFactor) {
+    panelDirty = contentDirty = true;
     deviceW = w;
     deviceH = h;
     unit = max(.5, min({zoomFactor, w / 1060., h / 672.}));
@@ -121,7 +122,16 @@ HBRUSH Frame::OnCtlColor(CDC* dc, CWnd* wnd, UINT type) {
     return CFrameWnd::OnCtlColor(dc, wnd, type);
 }
 
+void Frame::redrawMap(bool updateScene) {
+    dirty |= updateScene;
+    contentDirty = true;
+    if (!snapshot && m_hWnd) {
+        CRect viewport(0, int(top * unit), int(ceil(mapW() * unit)), deviceH);
+        InvalidateRect(viewport, FALSE);
+    }
+}
 void Frame::redraw(bool updateScene) {
+    panelDirty = contentDirty = true;
     dirty |= updateScene;
     if (!snapshot && m_hWnd) Invalidate(FALSE);
 }
@@ -495,13 +505,14 @@ void Frame::dispatch(Action what, int arg) {
             if (play >= 1) play = 0;
             playing = !playing;
             playTime = GetTickCount64();
-            if (playing) SetTimer(1, 30, nullptr);
+            if (playing) SetTimer(1, 15, nullptr);
         }
         break;
     case Action::Seek:
         playing = false;
         play = clamp(arg / 1000., 0., 1.);
-        break;
+        redrawMap(false);
+        return;
     case Action::View2:
     case Action::View3: {
         if (indoor && (selected.level < 1 || selected.level > 4) && what == Action::View2) {
@@ -573,7 +584,10 @@ void Frame::OnTimer(UINT_PTR id) {
         if (play >= 1) playing = false;
     }
     if (!playing) KillTimer(1);
-    redraw(false);
+    if (id == 1 && hub == Hub::Campus)
+        redrawMap(false);
+    else
+        redraw(false);
 }
 
 Hit Frame::hitAt(Point p) const {
@@ -688,7 +702,7 @@ void Frame::OnMouseMove(UINT, CPoint pos) {
     if (dragging) {
         Point diff = p - anchor;
         if (!moved && distance(p, anchor) <= 4) return;
-        if (press.action == Action::Seek) {
+        if (!rightDrag && press.action == Action::Seek) {
             moved = true;
             action(Action::Seek, int((p.x - press.box.x) / press.box.w * 1000));
             return;
@@ -705,9 +719,10 @@ void Frame::OnMouseMove(UINT, CPoint pos) {
             camera.center = atDown.center + (old - now);
             ::SetCursor(LoadCursor(nullptr, IDC_SIZEALL));
         }
-        redraw();
+        redrawMap(true);
         return;
     }
+    bool mapHover = hub == Hub::Campus && inView(p) && inView(mouse);
     auto hit = hitAt(p);
     bool change = hit.action != hitAt(mouse).action || hit.arg != hitAt(mouse).arg;
     mouse = p;
@@ -718,7 +733,10 @@ void Frame::OnMouseMove(UINT, CPoint pos) {
         ::SetCursor(LoadCursor(nullptr, IDC_CROSS));
     if (code != hover || change || code) {
         hover = code;
-        redraw(false);
+        if (mapHover)
+            redrawMap(false);
+        else
+            redraw(false);
     }
 }
 

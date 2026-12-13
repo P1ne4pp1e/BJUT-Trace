@@ -1,5 +1,6 @@
 #pragma once
 #include "Draw.h"
+#include "Surface.h"
 #include "Scene.h"
 #include "service/Workspace.h"
 #include "domain/Matching.h"
@@ -265,7 +266,12 @@ private:
     void startDrag(CPoint p, bool right);
     void endDrag(CPoint p, bool right);
 
-    void paint(Gdiplus::Bitmap& buffer);
+    Surface surface;
+    std::vector<Hit> panelHits;
+    bool panelDirty = true, contentDirty = true;
+    int sceneFrames = 0, panelFrames = 0;
+    Gdiplus::Bitmap& paint();
+    void redrawMap(bool updateScene);
     void present(HDC dc);
     void header(Draw& d);
     void sidebar(Draw& d);

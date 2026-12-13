@@ -24,6 +24,7 @@
     <ClCompile Include="ui\HubView.cpp"><Filter>ui</Filter></ClCompile>
     <ClCompile Include="ui\Interface.cpp"><Filter>ui</Filter></ClCompile>
     <ClCompile Include="ui\Sheet.cpp"><Filter>ui</Filter></ClCompile>
+    <ClCompile Include="ui\Surface.cpp"><Filter>ui</Filter></ClCompile>
     <ClCompile Include="verification\BusinessTests.cpp"><Filter>verification</Filter></ClCompile>
     <ClCompile Include="verification\Capture.cpp"><Filter>verification</Filter></ClCompile>
     <ClCompile Include="verification\MapTests.cpp"><Filter>verification</Filter></ClCompile>
@@ -36,6 +37,7 @@
     <ClInclude Include="map\Scene.h"><Filter>map</Filter></ClInclude>
     <ClInclude Include="ui\Draw.h"><Filter>ui</Filter></ClInclude>
     <ClInclude Include="ui\Sheet.h"><Filter>ui</Filter></ClInclude>
+    <ClInclude Include="ui\Surface.h"><Filter>ui</Filter></ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Image Include="..\..\assets\demo\earbuds.jpg"><Filter>resources</Filter></Image>

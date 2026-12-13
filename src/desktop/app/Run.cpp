@@ -11,7 +11,11 @@ using namespace std;
 namespace trace {
 namespace gd = Gdiplus;
 
-void Frame::paint(gd::Bitmap& buffer) {
+gd::Bitmap& Frame::paint() {
+    if (surface.resize(deviceW, deviceH)) panelDirty = contentDirty = dirty = true;
+    auto& buffer = surface.bitmap();
+    if (!contentDirty) return buffer;
+    contentDirty = false;
     if (hub != Hub::Campus) {
         hits.clear();
         gd::Graphics g(&buffer);
@@ -19,7 +23,8 @@ void Frame::paint(gd::Bitmap& buffer) {
         Draw d(g);
         renderHub(d);
         header(d);
-        return;
+        panelDirty = true;
+        return buffer;
     }
     const int pixelsW = int(round(mapW() * unit)), pixelsH = deviceH - int(round(top * unit));
     if (dirty) {
@@ -34,14 +39,12 @@ void Frame::paint(gd::Bitmap& buffer) {
         v.totals = totals;
         v.target = indoor ? selected.zone : detail >= 0 ? records[detail].place : selected.place;
         scene.render(v, dragging && moved);
+        ++sceneFrames;
         dirty = false;
     }
+    surface.copyMap(scene.pixels(), pixelsW, pixelsH);
     hits.clear();
     gd::Graphics g(&buffer);
-    g.Clear(gd::Color(Paper));
-    gd::Bitmap map(pixelsW, pixelsH, pixelsW * 4, PixelFormat32bppRGB,
-                   reinterpret_cast<BYTE*>(const_cast<DWORD*>(scene.pixels().data())));
-    g.DrawImage(&map, 0, deviceH - pixelsH, pixelsW, pixelsH);
     g.ScaleTransform(float(unit), float(unit));
     Draw d(g);
     auto saved = g.Save();
@@ -53,15 +56,22 @@ void Frame::paint(gd::Bitmap& buffer) {
         labels(d);
     mapTools(d);
     g.Restore(saved);
-    header(d);
-    sidebar(d);
+    // 拖动和时间轴上的位置变化不影响导航栏、列表和相关点击区域。
+    if (panelDirty) {
+        auto before = hits.size();
+        header(d);
+        sidebar(d);
+        panelHits.assign(hits.begin() + before, hits.end());
+        panelDirty = false;
+        ++panelFrames;
+    } else
+        hits.insert(hits.end(), panelHits.begin(), panelHits.end());
+    return buffer;
 }
 
 void Frame::present(HDC dc) {
-    gd::Bitmap buffer(deviceW, deviceH, PixelFormat32bppRGB);
-    paint(buffer);
-    gd::Graphics output(dc);
-    output.DrawImage(&buffer, 0, 0, deviceW, deviceH);
+    paint();
+    surface.present(dc);
 }
 
 void Frame::OnPaint() {
