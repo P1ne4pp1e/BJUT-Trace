@@ -8,12 +8,17 @@
 using namespace std;
 
 namespace {
+constexpr GLenum ArrayBuffer = 0x8892, StaticDraw = 0x88E4;
 constexpr GLenum Frame = 0x8D40, ReadFrame = 0x8CA8, WriteFrame = 0x8CA9;
 constexpr GLenum Color0 = 0x8CE0, Depth = 0x8D00, Depth24 = 0x81A6;
 constexpr GLenum FrameOK = 0x8CD5, BGRA = 0x80E1, ClampEdge = 0x812F;
 
 // Windows SDK 的 GL.h 只声明 1.1，在当前窗口的上下文中加载实际使用的接口。
 #define GL_ENTRY(name, ret, ...) static ret(APIENTRY* name)(__VA_ARGS__) = nullptr
+GL_ENTRY(glGenBuffers, void, GLsizei, GLuint*);
+GL_ENTRY(glBindBuffer, void, GLenum, GLuint);
+GL_ENTRY(glBufferData, void, GLenum, ptrdiff_t, const void*, GLenum);
+GL_ENTRY(glDeleteBuffers, void, GLsizei, const GLuint*);
 GL_ENTRY(glGenFramebuffers, void, GLsizei, GLuint*);
 GL_ENTRY(glDeleteFramebuffers, void, GLsizei, const GLuint*);
 GL_ENTRY(glBindFramebuffer, void, GLenum, GLuint);
@@ -49,6 +54,10 @@ template <class T> void bindFunction(T& func, const char* name) {
 
 void loadFunctions() {
 #define LOAD(fn) bindFunction(fn, #fn)
+    LOAD(glGenBuffers);
+    LOAD(glBindBuffer);
+    LOAD(glBufferData);
+    LOAD(glDeleteBuffers);
     LOAD(glGenFramebuffers);
     LOAD(glDeleteFramebuffers);
     LOAD(glBindFramebuffer);
@@ -202,6 +211,7 @@ private:
 namespace trace {
 void Scene::Model::load(int resource, bool indoor) {
     MeshReader reader(resource);
+    vector<Vertex> vertices;
     const uint32_t count = reader.read<uint32_t>();
     if (count > 500) throw runtime_error("Invalid group count");
     for (uint32_t i = 0; i < count; ++i) {
@@ -238,6 +248,12 @@ void Scene::Model::load(int resource, bool indoor) {
             }
         }
     }
+    // 场景几何只读。一次上传后让本地临时向量释放，重画时只传相机和图层状态。
+    glGenBuffers(1, &buffer);
+    glBindBuffer(ArrayBuffer, buffer);
+    glBufferData(ArrayBuffer, ptrdiff_t(sizeof(Vertex) * vertices.size()), vertices.data(), StaticDraw);
+    glBindBuffer(ArrayBuffer, 0);
+    if (glGetError() != GL_NO_ERROR) throw runtime_error("cannot upload campus geometry");
 }
 
 void Scene::Target::clear() {
@@ -306,6 +322,8 @@ void Scene::close() {
     if (context) {
         main.clear();
         resolved.clear();
+        if (campus.buffer) glDeleteBuffers(1, &campus.buffer);
+        if (library.buffer) glDeleteBuffers(1, &library.buffer);
         if (program) glDeleteProgram(program);
         if (campus.shadows) glDeleteTextures(1, &campus.shadows);
         if (library.shadows) glDeleteTextures(1, &library.shadows);
@@ -353,8 +371,9 @@ void Scene::draw(const SceneView& view, bool shadow) {
     glUniform4f(id("camera"), float(cam.center.x), float(cam.center.y), float(cam.z), float(cam.scale));
     glUniform4f(id("angle"), float(cos(a)), float(sin(a)), float(cos(e)), float(sin(e)));
     glBindTexture(GL_TEXTURE_2D, shadow ? 0 : model.shadows);
-    glVertexPointer(3, GL_FLOAT, sizeof(Vertex), &model.vertices[0].x);
-    glColorPointer(3, GL_FLOAT, sizeof(Vertex), &model.vertices[0].r);
+    glBindBuffer(ArrayBuffer, model.buffer);
+    glVertexPointer(3, GL_FLOAT, sizeof(Vertex), nullptr);
+    glColorPointer(3, GL_FLOAT, sizeof(Vertex), reinterpret_cast<const void*>(offsetof(Vertex, r)));
     auto group = id("group"), tint = id("tint");
     // 拉近后逐渐让出建筑原色，选中状态仍由深色地名标识。
     const float accent = view.indoor ? .48f : clamp(float(.61 - 190 * cam.scale / view.width), .045f, .48f);
@@ -392,7 +411,12 @@ void Scene::render(const SceneView& view, bool fast) {
     if (error != GL_NO_ERROR) throw runtime_error("OpenGL draw error " + to_string(error));
 }
 
+int Scene::hoverId(int x, int y) const {
+    if (x < 0 || y < 0 || x >= resolved.w || y >= resolved.h || image.empty()) return 0;
+    return int(image[size_t(y) * resolved.w + x] >> 24);
+}
 int Scene::pick(int x, int y) const {
+    if (ratio == 1) return hoverId(x, y);
     if (!main.frame || x < 0 || y < 0 || x >= resolved.w || y >= resolved.h) return 0;
     BYTE rgba[4] = {};
     glBindFramebuffer(ReadFrame, main.frame);

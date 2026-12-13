@@ -72,6 +72,13 @@ int sceneTests() try {
     if (at({472, 766}, 0) != placeIndex("info") + 1 || at({817, 715}, 0) != placeIndex("t3") + 1)
         throw runtime_error("neighboring buildings must stay on the same map");
     cout << "PASS  full roof over entrance, adjacent landmarks selectable" << endl;
+    for (bool moving : {false, true}) {
+        scene.render(v, moving);
+        if (scene.hoverId(720, 432) != lib || scene.pick(720, 432) != lib || scene.hoverId(-1, 3) != 0 ||
+            scene.hoverId(v.width, 0) != 0 || scene.pick(0, v.height) != 0)
+            throw runtime_error("cached hover and precision pick must agree on the roof");
+    }
+    cout << "PASS  cached mouse hover and click bounds" << endl;
     v.indoor = true;
     v.camera = {{50, 85}, 100, -33, 26, 2.85};
     scene.render(v, false);

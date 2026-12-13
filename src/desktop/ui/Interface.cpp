@@ -217,23 +217,20 @@ void Frame::listPanel(Draw& d, double y, double end) {
     bool findMode = !query.empty(), areas = !findMode && areaList;
     bool heat = !findMode && mode == Mode::Heat;
     vector<int> list;
-    if (findMode) {
-        for (int i = 0; i < int(matches.size()); ++i)
-            list.push_back(i);
-    } else if (areas) {
+    if (areas) {
         for (int i = 0; i < int(zones.size()); ++i)
             if (zones[i].level == selected.level) list.push_back(i);
     } else if (heat) {
         for (int i = 0; i < int(totals.size()); ++i)
             if (totals[i]) list.push_back(i);
         stable_sort(list.begin(), list.end(), [&](int a, int b) { return totals[a] > totals[b]; });
-    } else
-        list = shown;
+    }
+    int itemCount = findMode ? int(matches.size()) : heat || areas ? int(list.size()) : int(shown.size());
     double row = heat || areas ? 53 : height < 770 ? 59 : 69;
     int perPage = max(1, int((end - y - 42) / row));
-    pages = max(1, (int(list.size()) + perPage - 1) / perPage);
+    pages = max(1, (itemCount + perPage - 1) / perPage);
     page = clamp(page, 0, pages - 1);
-    if (list.empty()) {
+    if (!itemCount) {
         if (!findMode && !areas && !heat && !indoor && mode == Mode::Browse && selected.place < 0 &&
             records.empty() && !filtersSet() && !kind && !period) {
             double py = y + std::clamp((end - y - 282.) * .42, 28., 92.);
@@ -267,15 +264,13 @@ void Frame::listPanel(Draw& d, double y, double end) {
         d.text(tip, {left, mid + 38, w, 22}, 12, Muted, false, 1);
         return;
     }
-    for (int j = page * perPage; j < min(int(list.size()), (page + 1) * perPage); ++j) {
-        int i = list[j];
+    for (int j = page * perPage; j < min(itemCount, (page + 1) * perPage); ++j) {
+        int i = findMode ? j : heat || areas ? list[j] : shown[j];
         Box item{left - 9, y + 1, w + 18, row - 2};
         bool active = item.has(mouse);
         if (active) d.rect(item, Mist, 10);
         if (heat || areas) {
-            int count = heat ? totals[i] : int(count_if(shown.begin(), shown.end(), [&](int index) {
-                return records[index].zone == i;
-            }));
+            int count = heat ? totals[i] : zoneTotals[i];
             auto title = heat ? places[i].name : zones[i].name;
             d.text(title, {left, y, w - 72, row - 8}, 14.5, Body, true);
             d.text(to_wstring(count) + L" 条", {left + w - 63, y, 63, row - 8}, 13, Body, false, 2);

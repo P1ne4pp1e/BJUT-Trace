@@ -42,7 +42,9 @@ gd::Bitmap& Frame::paint() {
         ++sceneFrames;
         dirty = false;
     }
+    markTime(0);
     surface.copyMap(scene.pixels(), pixelsW, pixelsH);
+    markTime(1);
     hits.clear();
     gd::Graphics g(&buffer);
     g.ScaleTransform(float(unit), float(unit));
@@ -54,7 +56,9 @@ gd::Bitmap& Frame::paint() {
         indoorLabels(d);
     else
         labels(d);
+    markTime(2);
     mapTools(d);
+    markTime(3);
     g.Restore(saved);
     // 拖动和时间轴上的位置变化不影响导航栏、列表和相关点击区域。
     if (panelDirty) {
@@ -71,6 +75,7 @@ gd::Bitmap& Frame::paint() {
 
 void Frame::present(HDC dc) {
     paint();
+    markTime(4);
     surface.present(dc);
 }
 

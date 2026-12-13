@@ -12,9 +12,6 @@ void Frame::labels(Draw& d) {
     double reference = min(mapW() / 1860., mapH() / 1060.);
     double ratio = camera.scale / reference;
     int priority = ratio < 1.34 ? 1 : ratio < 1.8 ? 2 : ratio < 2.4 ? 3 : 4;
-    vector<int> signs(places.size(), 0);
-    for (int i : shown)
-        signs[records[i].place] |= records[i].kind;
     int focus = detail >= 0 ? records[detail].place : selected.place;
     for (int i = 0; i < int(places.size()); ++i) {
         const Place& p = places[i];
@@ -130,9 +127,7 @@ void Frame::labels(Draw& d) {
 void Frame::indoorLabels(Draw& d) {
     if (selected.level < 1 || selected.level > 4) {
         for (int f = 1; f <= 4; ++f) {
-            int n = 0;
-            for (int i : shown)
-                if (records[i].level == f) ++n;
+            int n = floorTotals[f];
             Point anchorPt = project({50, 85}, (f - 1) * 67.);
             double x = max(58., center().x - camera.scale * 94 - 129);
             if (anchorPt.y < top + 90 || anchorPt.y > height - 75) continue;
@@ -159,7 +154,7 @@ void Frame::indoorLabels(Draw& d) {
         auto& z = zones[i];
         auto p = project(z.anchor, 2.2);
         bool active = selected.zone == i;
-        int count = int(count_if(shown.begin(), shown.end(), [&](int idx) { return records[idx].zone == i; }));
+        int count = zoneTotals[i];
         if (p.x < 0 || p.x > mapW() || p.y < top + 8 || p.y > height - 12) continue;
         bool right = p.x > center().x;
         double w = d.measure(z.name, 13.2, true) + 24 + (count ? 23 : 0);

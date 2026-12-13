@@ -172,8 +172,24 @@ void Frame::filter() {
     f.radius = routeRadius();
     shown = visibleRecords(records, f, stops, network);
     totals.assign(places.size(), 0);
-    for (int index : shown)
-        ++totals[records[index].place];
+    signs.assign(places.size(), 0);
+    zoneTotals.assign(zones.size(), 0);
+    floorTotals.fill(0);
+    for (int index : shown) {
+        auto& r = records[index];
+        ++totals[r.place];
+        signs[r.place] |= r.kind;
+        if (r.zone >= 0) ++zoneTotals[r.zone];
+        if (r.level > 0 && r.level <= 4) ++floorTotals[r.level];
+    }
+    // 切到 B1 / 5F / 不详时仍显示分层总览，层号旁应保留其余楼层各自的计数。
+    if (indoor && (f.level == -1 || f.level == -2 || f.level == 5)) {
+        f.level = 0;
+        for (int i : visibleRecords(records, f, stops, network)) {
+            int level = records[i].level;
+            if (level > 0 && level <= 4) ++floorTotals[level];
+        }
+    }
     page = 0;
     redraw();
 }
@@ -726,7 +742,9 @@ void Frame::OnMouseMove(UINT, CPoint pos) {
     auto hit = hitAt(p);
     bool change = hit.action != hitAt(mouse).action || hit.arg != hitAt(mouse).arg;
     mouse = p;
-    int code = hub == Hub::Campus && hit.action == Action::None && inView(p) ? objectAt(p) : 0;
+    int code = hub == Hub::Campus && hit.action == Action::None && inView(p)
+                   ? scene.hoverId(int(p.x * unit), int((p.y - top) * unit))
+                   : 0;
     if (hit.action != Action::None || code)
         ::SetCursor(LoadCursor(nullptr, IDC_HAND));
     else if (inView(p) && adding)

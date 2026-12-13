@@ -8,6 +8,7 @@
 #include "domain/Report.h"
 #include <functional>
 #include <future>
+#include <chrono>
 #include <memory>
 
 namespace trace {
@@ -215,7 +216,8 @@ private:
     void dispatch(Action what, int arg);
     void verifyBusiness(const std::wstring& folder);
     void verifyWorkspace(std::ostream& log);
-    std::vector<int> shown, totals;
+    std::vector<int> shown, totals, signs, zoneTotals;
+    std::array<int, 5> floorTotals{};
     std::vector<Result> matches;
     std::vector<Hit> hits;
     Mode mode = Mode::Browse;
@@ -266,6 +268,13 @@ private:
     void startDrag(CPoint p, bool right);
     void endDrag(CPoint p, bool right);
 
+    // 仅基准测试拆分记录各段耗时，普通交互不采样。
+    using Tick = std::chrono::steady_clock::time_point;
+    std::array<Tick, 5> stamp{};
+    bool measuring = false;
+    void markTime(int pos) {
+        if (measuring) stamp[pos] = std::chrono::steady_clock::now();
+    }
     Surface surface;
     std::vector<Hit> panelHits;
     bool panelDirty = true, contentDirty = true;

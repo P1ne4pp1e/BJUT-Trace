@@ -22,6 +22,7 @@ public:
     void close();
     void render(const SceneView& view, bool fast);
     int pick(int x, int y) const;
+    int hoverId(int x, int y) const;
     const std::vector<DWORD>& pixels() const { return image; }
     bool ready() const { return context != nullptr; }
 
@@ -34,8 +35,7 @@ private:
     };
     struct Model {
         std::vector<Group> groups;
-        std::vector<Vertex> vertices;
-        GLuint shadows = 0;
+        GLuint buffer = 0, shadows = 0;
         void load(int resource, bool library);
     };
     struct Target {

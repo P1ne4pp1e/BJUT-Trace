@@ -20,7 +20,8 @@ void Frame::benchmark(const wstring& folder) {
     ofstream raw(filesystem::path(folder) / "samples.csv");
     if (!report || !raw) throw runtime_error("cannot write timings");
     report << "scenario,width,height,dpi_scale,frames,mean_ms,p50_ms,p95_ms,max_ms,fps\n";
-    raw << "scenario,width,frame,ms\n";
+    raw << "scenario,width,frame,ms,scene,copy,labels,tools,panel,present\n";
+    measuring = true;
     report << fixed << setprecision(2);
     for (const auto& [w, h, scale] :
          vector<tuple<int, int, double>>{{1600, 965, 1.0}, {1920, 1080, 1.25}, {3072, 1824, 2.0}}) {
@@ -42,6 +43,8 @@ void Frame::benchmark(const wstring& folder) {
             auto uiFrames = panelFrames;
             vector<double> ms;
             constexpr int samples = 150;
+            ms.reserve(samples);
+            array<array<double, 6>, samples> steps{};
             for (int i = -12; i < samples; ++i) {
                 const auto start = chrono::steady_clock::now();
                 if (rotate)
@@ -50,14 +53,25 @@ void Frame::benchmark(const wstring& folder) {
                     action(Action::Seek, max(0, i) * 1000 / samples);
                 present(dc.GetSafeHdc());
                 GdiFlush();
-                if (i >= 0)
-                    ms.push_back(chrono::duration<double, milli>(chrono::steady_clock::now() - start).count());
+                if (i >= 0) {
+                    auto end = chrono::steady_clock::now();
+                    ms.push_back(chrono::duration<double, milli>(end - start).count());
+                    for (size_t k = 0; k < steps[i].size(); ++k) {
+                        auto a = k == 0 ? start : stamp[k - 1];
+                        auto b = k == stamp.size() ? end : stamp[k];
+                        steps[i][k] = chrono::duration<double, milli>(b - a).count();
+                    }
+                }
             }
             if (sceneFrames - mapFrames != (rotate ? samples + 12 : 1) || panelFrames - uiFrames != 1)
                 throw runtime_error("unexpected scene or panel update counts");
             if (rotate) endDrag({900, 440}, true);
-            for (size_t i = 0; i < ms.size(); ++i)
-                raw << name << "," << w << "," << i << "," << ms[i] << '\n';
+            for (size_t i = 0; i < ms.size(); ++i) {
+                raw << name << "," << w << "," << i << "," << ms[i];
+                for (auto part : steps[i])
+                    raw << "," << part;
+                raw << '\n';
+            }
             sort(ms.begin(), ms.end());
             double mean = accumulate(ms.begin(), ms.end(), 0.) / samples;
             report << name << "," << w << "," << h << "," << scale << "," << samples << "," << mean << ","
