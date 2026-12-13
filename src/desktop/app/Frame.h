@@ -137,6 +137,7 @@ private:
     void placeRecord(Location loc);
     void insertRecord(const Record& record);
     bool verifyMarker();
+    bool verifySheets();
     void clearSearch();
     void notice(const std::wstring& text);
     void redraw(bool updateScene = true);

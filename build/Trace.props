@@ -30,7 +30,7 @@
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
     </ClCompile>
     <ResourceCompile>
-      <AdditionalIncludeDirectories>$(TraceRoot)assets\maps;$(TraceRoot)assets\icons;$(TraceRoot)src\desktop\resources;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(TraceRoot)assets\maps;$(TraceRoot)assets\demo;$(TraceRoot)assets\icons;$(TraceRoot)src\desktop\resources;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ResourceCompile>
     <Link>
       <AdditionalLibraryDirectories Condition="'$(CourseMfcRoot)'!=''">$(CourseMfcRoot)lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>

@@ -106,6 +106,7 @@ bool Frame::verify(const wstring& folder) {
     GetClientRect(&client);
     ensure(savedCampus && deviceW == client.Width() && deviceH == client.Height(),
            "initial MFC layout matches client area");
+    ensure(verifySheets(), "native sheet controls preserve validation and support cancel");
     save(L"native");
     layout(1600, 965, 1.);
     changeMode(Mode::Browse);

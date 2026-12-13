@@ -39,13 +39,17 @@
     <ClCompile Include="map\Scene.cpp" />
     <ClCompile Include="ui\Draw.cpp" />
     <ClCompile Include="ui\Interface.cpp" />
+    <ClCompile Include="ui\Sheet.cpp" />
+    <ClCompile Include="verification\SheetTests.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="app\Frame.h" />
     <ClInclude Include="map\Scene.h" />
     <ClInclude Include="ui\Draw.h" />
+    <ClInclude Include="ui\Sheet.h" />
   </ItemGroup>
   <ItemGroup>
+    <Image Include="..\..\assets\demo\earbuds.jpg" />
     <Image Include="..\..\assets\icons\Trace.ico" />
   </ItemGroup>
   <ItemGroup>
