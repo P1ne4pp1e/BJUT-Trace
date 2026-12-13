@@ -55,7 +55,7 @@ try {
         & "$bin\TraceTests.exe" --measure
         if ($LASTEXITCODE -ne 0) { throw 'Data benchmark failed' }
         Get-Content -LiteralPath (Join-Path $folder 'data.csv')
-        Invoke-TraceVerification '--benchmark' 'frames.csv'
+        Invoke-TraceVerification '--benchmark' @('frames.csv','timers.csv')
     }
 } finally {
     $env:TEMP = $previousTemp

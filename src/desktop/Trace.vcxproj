@@ -57,6 +57,7 @@
     <ClCompile Include="verification\MapTests.cpp" />
     <ClCompile Include="verification\PublicationTests.cpp" />
     <ClCompile Include="verification\SheetTests.cpp" />
+    <ClCompile Include="verification\Timing.cpp" />
     <ClCompile Include="verification\WorkspaceTests.cpp" />
   </ItemGroup>
   <ItemGroup>

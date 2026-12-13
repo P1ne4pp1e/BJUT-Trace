@@ -78,6 +78,7 @@ void Frame::benchmark(const wstring& folder) {
                    << ms[samples / 2] << "," << ms[samples * 95 / 100] << "," << ms.back() << "," << 1000 / mean
                    << endl;
         }
+        if (w == 1920) measurePlayback(folder, dc.GetSafeHdc());
         dc.SelectObject(old);
     }
 }

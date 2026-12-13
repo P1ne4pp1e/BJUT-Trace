@@ -1,5 +1,6 @@
 #include "Frame.h"
 #include "Sheet.h"
+#include <imm.h>
 
 using namespace std;
 namespace trace {
@@ -20,6 +21,13 @@ bool Frame::verifySheets() {
         require(form.choice(302) == 1 && form.ticked(303), L"未选择");
     };
     form.probe = [&](Sheet& d) {
+        if (auto search = ImmGetContext(searchBox.GetSafeHwnd())) {
+            ImmReleaseContext(searchBox.GetSafeHwnd(), search);
+            HWND edit = d.GetDlgItem(301)->GetSafeHwnd();
+            auto input = ImmGetContext(edit);
+            require(input != nullptr, L"表单输入法不可用");
+            ImmReleaseContext(edit, input);
+        }
         d.press(IDOK);
         require(d.error == L"需要修改" && d.value(301) == L"旧内容", L"表单没有保留输入");
         d.set(301, L"新内容");

@@ -1,5 +1,6 @@
 #include "Frame.h"
 #include "Sheet.h"
+#include <imm.h>
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
@@ -52,6 +53,11 @@ bool Frame::verify(const wstring& folder) {
            scene.software() ? "CPU map renderer" : "OpenGL map renderer");
     ensure(savedCampus && deviceW == client.Width() && deviceH == client.Height(),
            "initial MFC layout matches client area");
+    // 如系统有输入上下文，确保地图获得焦点时关闭候选框没有影响搜索框。
+    if (auto ime = ImmGetContext(searchBox.GetSafeHwnd())) {
+        ImmReleaseContext(searchBox.GetSafeHwnd(), ime);
+        ensure(ImmGetContext(m_hWnd) == nullptr, "IME enabled in search and detached from map");
+    }
     ensure(verifySheets(), "native sheet controls preserve validation and support cancel");
     save(L"native");
     ensure(!data.me.id && records.empty() && !data.initialized, "first local run is clean");

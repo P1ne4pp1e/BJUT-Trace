@@ -33,6 +33,7 @@
     <ClCompile Include="verification\MapTests.cpp"><Filter>verification</Filter></ClCompile>
     <ClCompile Include="verification\PublicationTests.cpp"><Filter>verification</Filter></ClCompile>
     <ClCompile Include="verification\SheetTests.cpp"><Filter>verification</Filter></ClCompile>
+    <ClCompile Include="verification\Timing.cpp"><Filter>verification</Filter></ClCompile>
     <ClCompile Include="verification\WorkspaceTests.cpp"><Filter>verification</Filter></ClCompile>
   </ItemGroup>
   <ItemGroup>

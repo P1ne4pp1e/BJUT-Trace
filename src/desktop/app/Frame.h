@@ -216,6 +216,7 @@ private:
     void moderate(int ticket, int post);
     void exportStats(bool summaryOnly);
     void dispatch(Action what, int arg);
+    void measurePlayback(const std::wstring& folder, HDC output);
     void verifyBusiness(const std::wstring& folder);
     void verifyWorkspace(std::ostream& log);
     std::vector<int> shown, totals, signs, zoneTotals;

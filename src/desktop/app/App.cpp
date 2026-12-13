@@ -1,5 +1,7 @@
 #include "Frame.h"
 #include "Sheet.h"
+#include <imm.h>
+#pragma comment(lib, "imm32.lib")
 
 using namespace std;
 namespace trace {
@@ -56,6 +58,9 @@ int Frame::OnCreate(LPCREATESTRUCT create) {
     scene.open(renderHost.GetSafeHwnd(), forceSoftware);
     if (!searchBox.Create(WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL | WS_TABSTOP, CRect(0, 0, 1, 1), this, 701))
         return -1;
+    // 地图窗口只接收指令和快捷键，避免在视图获得焦点时激活输入法候选窗。
+    // 搜索框与表单保留自己的输入上下文，可正常使用中文输入法。
+    ImmAssociateContext(m_hWnd, nullptr);
     whiteBrush.CreateSolidBrush(RGB(255, 255, 255));
     searchBox.SetLimitText(48);
     searchBox.SendMessage(EM_SETCUEBANNER, TRUE, LPARAM(L"搜索地点、楼层或物品"));
