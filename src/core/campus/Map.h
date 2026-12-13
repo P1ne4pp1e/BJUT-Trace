@@ -75,14 +75,24 @@ struct Playback {
 Playback playback(const std::vector<std::vector<Point>>& legs, double progress);
 int readTime(const std::wstring& time);
 
+enum class PostState { Open, Handoff, Returned, Withdrawn, Hidden };
+
 struct Record : Location {
-    int kind; // 1 招领、2 寻物
+    int kind = 1; // 1 招领、2 寻物
     std::wstring item;
-    int minutes;
+    int minutes = 0;
+    int id = 0, owner = 0, day = 0, version = 0;
+    PostState state = PostState::Open;
+    std::wstring author, category, color, brand, description, question;
+    std::vector<int> route;
+    bool hasPhoto = false;
+    int at() const { return day * 1440 + minutes; }
 };
 struct Filter : Location {
     int kind = 0, radius = 65, after = 0, before = 24 * 60;
     bool along = false;
+    int fromDay = 0, toDay = 999999;
+    std::wstring category;
     std::wstring item;
 };
 std::vector<Record> sampleRecords();

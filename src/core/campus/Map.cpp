@@ -230,6 +230,8 @@ vector<int> visibleRecords(const vector<Record>& records, const Filter& f, const
     vector<int> result;
     for (int i = 0; i < int(records.size()); ++i) {
         auto& rec = records[i];
+        if (rec.state != PostState::Open || rec.day < f.fromDay || rec.day > f.toDay) continue;
+        if (!f.category.empty() && f.category != rec.category) continue;
         if (f.kind && f.kind != rec.kind) continue;
         if (f.place >= 0 && f.place != rec.place) continue;
         if (f.level && f.level != rec.level) continue;
@@ -249,8 +251,7 @@ vector<int> visibleRecords(const vector<Record>& records, const Filter& f, const
         }
         result.push_back(i);
     }
-    stable_sort(result.begin(), result.end(),
-                [&](int a, int b) { return records[a].minutes > records[b].minutes; });
+    stable_sort(result.begin(), result.end(), [&](int a, int b) { return records[a].at() > records[b].at(); });
     return result;
 }
 

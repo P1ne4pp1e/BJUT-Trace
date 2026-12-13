@@ -24,9 +24,20 @@
   <Import Project="..\..\build\Trace.props" />
   <ItemGroup>
     <ClCompile Include="campus\Map.cpp" />
+    <ClCompile Include="domain\Commands.cpp" />
+    <ClCompile Include="domain\Photo.cpp" />
+    <ClCompile Include="domain\Time.cpp" />
+    <ClCompile Include="storage\Database.cpp" />
+    <ClCompile Include="storage\Identity.cpp" />
+    <ClCompile Include="storage\Publications.cpp" />
+    <ClCompile Include="storage\Session.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="campus\Map.h" />
+    <ClInclude Include="domain\Commands.h" />
+    <ClInclude Include="domain\Photo.h" />
+    <ClInclude Include="storage\Database.h" />
+    <ClInclude Include="storage\Session.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="campus\data.inc" />

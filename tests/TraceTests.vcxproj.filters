@@ -2,6 +2,7 @@
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <Filter Include="assets"><UniqueIdentifier>{8aab5d92-90e4-5c18-bd6d-64b73ebdd123}</UniqueIdentifier></Filter>
+    <Filter Include="core"><UniqueIdentifier>{06e556ac-7a94-58c1-a8fb-b4935558b10c}</UniqueIdentifier></Filter>
     <Filter Include="main"><UniqueIdentifier>{78f7e40f-b84f-5c1a-8081-1fd4f7ad5cf1}</UniqueIdentifier></Filter>
     <Filter Include="map"><UniqueIdentifier>{cf58a5e5-4201-5c74-b6d4-42bd5e355506}</UniqueIdentifier></Filter>
     <Filter Include="resources"><UniqueIdentifier>{d5725a56-ff7c-536d-829e-6efce5288358}</UniqueIdentifier></Filter>
@@ -9,9 +10,14 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\src\desktop\map\Scene.cpp"><Filter>shared</Filter></ClCompile>
+    <ClCompile Include="core\Accounts.cpp"><Filter>core</Filter></ClCompile>
+    <ClCompile Include="core\Posts.cpp"><Filter>core</Filter></ClCompile>
     <ClCompile Include="main.cpp"><Filter>main</Filter></ClCompile>
     <ClCompile Include="map\map_tests.cpp"><Filter>map</Filter></ClCompile>
     <ClCompile Include="map\scene_tests.cpp"><Filter>map</Filter></ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="core\Test.h"><Filter>core</Filter></ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="assets\check_blender.py"><Filter>assets</Filter></None>

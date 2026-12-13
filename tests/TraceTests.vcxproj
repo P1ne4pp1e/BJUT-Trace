@@ -28,9 +28,14 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\src\desktop\map\Scene.cpp" />
+    <ClCompile Include="core\Accounts.cpp" />
+    <ClCompile Include="core\Posts.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="map\map_tests.cpp" />
     <ClCompile Include="map\scene_tests.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="core\Test.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="assets\check_blender.py" />
