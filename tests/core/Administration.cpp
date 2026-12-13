@@ -33,6 +33,8 @@ void adminTests() {
     expect(reporter.snapshot().claims.front().state == ClaimState::Cancelled, "moderation cancels exchange");
     rejected([&] { writer.submit(ChangePost{id, writer.snapshot().records[0].version, PostAction::Reopen}); },
              "author cannot bypass moderation");
+    expect(exportCsv(manager.snapshot().records).find(utf8(p.item)) == std::string::npos,
+           "export excludes hidden records even for moderators");
     manager.submit(SetVisibility{id, false, L"已核实"});
     expect(!guest.snapshot().records.empty(), "moderator may restore public post");
     auto csv = exportCsv(guest.snapshot().records);
@@ -44,6 +46,8 @@ void adminTests() {
     manager.submit(Suspend{author, true});
     rejected([&] { writer.submit(SavePost{p}); }, "disabled session cannot write");
     expect(guest.snapshot().records.empty(), "suspension hides offers");
+    expect(exportCsv(manager.snapshot().records).find(utf8(p.item)) == std::string::npos,
+           "suspended author is excluded from CSV");
     manager.submit(Suspend{author, false});
     writer.submit(SignIn{L"writer", L"password1"});
     expect(guest.snapshot().records.size() == 1, "restore reactivates former open posts");

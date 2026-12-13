@@ -15,6 +15,10 @@ void Frame::hubClaims(Draw& d, Box b) {
     }
     double step = height < 800 ? 77 : 90;
     int perPage = max(1, int((b.h - 105) / step));
+    // 按稳定编号回到所在页。新留言重排、调整窗口或从通知跳转时保留正确的选中项。
+    claimsPerPage = perPage;
+    auto selectedRow = ranges::find_if(rows, [&](int index) { return data.claims[index].id == claimId; });
+    if (selectedRow != rows.end()) hubPage = int(selectedRow - rows.begin()) / perPage;
     hubPageBar(d, {b.x, b.y, col, b.h}, int(rows.size()), perPage);
     double py = y + 52;
     for (int row = hubPage * perPage; row < min(int(rows.size()), (hubPage + 1) * perPage); ++row, py += step) {
@@ -130,11 +134,13 @@ void Frame::hubStats(Draw& d, Box b) {
     }
     y += h + 22;
     double half = (w - 42) * .5;
-    auto list = [&](double left, const wstring& name, const vector<pair<wstring, int>>& ranked, Ink fg) {
+    auto list = [&](int group, double left, const wstring& name, const vector<pair<wstring, int>>& ranked,
+                    Ink fg) {
         d.text(name, {left, y, half - 120, 32}, 16.5, Deep, true);
         int n = min(int(ranked.size()), clamp(int((b.y + b.h - y - 58) / 43), 1, 10));
-        d.text(L"共 " + to_wstring(ranked.size()) + L" 项", {left + half - 102, y, 102, 32}, 13, Muted, false,
-               2);
+        if (n)
+            button(d, {left + half - 106, y, 106, 30}, Action::Ranking, group,
+                   L"全部 " + to_wstring(ranked.size()) + L" 项", Mist, Pine, 13, true);
         if (!n) d.text(L"暂无数据", {left, y + 44, half, 26}, 14, Muted);
         for (int j = 0; j < n; ++j) {
             auto& [label, total] = ranked[j];
@@ -145,7 +151,7 @@ void Frame::hubStats(Draw& d, Box b) {
             d.rect({left, row + 27, half * total / ranked.front().second, 5}, fg, 2.5);
         }
     };
-    list(x, L"物品分类", stats.categories, Teal);
-    list(x + half + 42, L"高频地点", stats.locations, Blue);
+    list(0, x, L"物品分类", stats.categories, Teal);
+    list(1, x + half + 42, L"高频地点", stats.locations, Blue);
 }
 } // namespace trace

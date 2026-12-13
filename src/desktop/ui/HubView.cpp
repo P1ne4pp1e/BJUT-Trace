@@ -68,8 +68,10 @@ void Frame::renderHub(Draw& d) {
     if (hub == Hub::Inbox && unread)
         button(d, {right - 238, y + 18, 115, 34}, Action::ReadAll, 0, L"全部已读", Mint, Pine, 13.5, true,
                Icon::Check);
-    if (hub == Hub::Statistics)
-        button(d, {right - 238, y + 18, 115, 34}, Action::Export, 0, L"导出 CSV", Mint, Pine, 13.5, true);
+    if (hub == Hub::Statistics) {
+        button(d, {right - 357, y + 18, 108, 34}, Action::Export, 1, L"统计 CSV", Mint, Pine, 13.5, true);
+        button(d, {right - 238, y + 18, 115, 34}, Action::Export, 0, L"明细 CSV", Mist, Pine, 13.5, true);
+    }
     button(d, {right - 112, y + 18, 112, 34}, Action::Hub, int(Hub::Campus), L"返回地图", Mist, Body, 13.5,
            true, Icon::Back);
     d.rect({left, y + 91, right - left, 1}, Border);

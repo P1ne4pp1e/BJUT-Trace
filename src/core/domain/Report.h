@@ -7,5 +7,6 @@ struct Statistics {
     std::vector<std::pair<std::wstring, int>> categories, locations;
 };
 Statistics statistics(const std::vector<Record>& records);
+std::string exportStatistics(const Statistics& stats);
 std::string exportCsv(const std::vector<Record>& records);
 } // namespace trace

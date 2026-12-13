@@ -144,7 +144,12 @@ void Frame::hubCommand(Action what, int arg) {
         if (form(box) == IDOK) openHub(Hub::Matches, sourceId);
         break;
     }
-    case Action::OpenClaim: openHub(Hub::Claims, arg); break;
+    case Action::OpenClaim:
+        if (hub == Hub::Claims)
+            claimId = arg;
+        else
+            openHub(Hub::Claims, arg);
+        break;
     case Action::ClaimFilter:
         claimFilter = arg;
         claimId = hubPage = 0;
@@ -201,7 +206,16 @@ void Frame::hubCommand(Action what, int arg) {
         }
         break;
     }
-    case Action::Export: exportStats(); break;
+    case Action::Export: exportStats(arg != 0); break;
+    case Action::Ranking: {
+        const auto& items = arg ? stats.locations : stats.categories;
+        wstring lines;
+        int rank = 0;
+        for (const auto& [label, count] : items)
+            lines += to_wstring(++rank) + L"    " + label + L"    ·    " + to_wstring(count) + L" 条\r\n";
+        showText(arg ? L"地点排行" : L"分类排行", lines);
+        break;
+    }
     default: break;
     }
 }

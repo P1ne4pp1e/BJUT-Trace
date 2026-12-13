@@ -87,6 +87,9 @@ void Frame::verifyBusiness(const wstring& folder) {
     click(Action::Account);
     click(Action::Hub, int(Hub::Claims));
     check(claimId == application && claim(application)->owner == data.me.id, "publisher reviews inbound claim");
+    click(Action::ClaimFilter, 1);
+    click(Action::OpenClaim, application);
+    check(claimFilter == 1 && claimId == application, "opening a card preserves the received filter");
     script = ok;
     click(Action::Decide, int(Decision::Approve));
     script = [](Sheet& box) {
@@ -95,6 +98,7 @@ void Frame::verifyBusiness(const wstring& folder) {
     };
     click(Action::SendChat);
     check(claim(application)->messages.size() == 1, "send a private handoff message");
+    OnTimer(2);
     draw(L"exchange");
     script = ok;
     click(Action::Decide, int(Decision::Confirm));
@@ -134,9 +138,22 @@ void Frame::verifyBusiness(const wstring& folder) {
     click(Action::Hub, int(Hub::Statistics));
     check(stats.returned == 2 && data.claims.empty(), "statistics and private conversations are separate");
     draw(L"statistics");
+    script = [&](Sheet& box) {
+        require(box.value(301).find(stats.locations.back().first) != wstring::npos, L"地点排行缺少末项");
+        box.press(IDOK);
+    };
+    click(Action::Ranking, 1);
     nextFile = root / L"report.csv";
     click(Action::Export);
     check(filesystem::file_size(root / L"report.csv") > 120, "CSV export writes through the desktop action");
+    nextFile = root / L"summary.csv";
+    click(Action::Export, 1);
+    ifstream csv(root / L"summary.csv", ios::binary);
+    string summaryFile((istreambuf_iterator<char>(csv)), {});
+    check(summaryFile.find(utf8(L"已找回,2")) != string::npos &&
+              summaryFile.find(utf8(L"逸夫图书馆")) != string::npos &&
+              summaryFile.find(utf8(L"白色无线耳机")) == string::npos,
+          "summary exports all groups without item details");
     click(Action::Hub, int(Hub::Reports));
     draw(L"reports");
     script = [](Sheet& box) {

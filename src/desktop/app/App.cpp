@@ -498,8 +498,11 @@ void Frame::dispatch(Action what, int arg) {
     case Action::Prev:
     case Action::Next: {
         auto& current = hub == Hub::Campus ? page : hubPage;
+        const int pageBefore = current;
         current =
             clamp(current + (what == Action::Next ? 1 : -1), 0, (hub == Hub::Campus ? pages : hubPages) - 1);
+        if (hub == Hub::Claims && current != pageBefore && current * claimsPerPage < int(rows.size()))
+            claimId = data.claims[rows[current * claimsPerPage]].id;
         break;
     }
     case Action::RemoveStop:

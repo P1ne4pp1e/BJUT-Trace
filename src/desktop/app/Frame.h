@@ -68,6 +68,7 @@ enum class Action {
     Visibility,
     Suspend,
     Export,
+    Ranking,
     Refresh,
     Place,
     Floor,
@@ -160,13 +161,13 @@ private:
     PhotoPixels preview;
     int previewId = 0, unread = 0;
     std::filesystem::path reviewDirectory, nextFile;
-    std::filesystem::path chooseFile(CWnd* owner, bool saving);
+    std::filesystem::path chooseFile(CWnd* owner, bool saving, bool summaryOnly = false);
     std::function<void(Sheet&)> script;
     Hub hub = Hub::Campus, previousHub = Hub::Campus;
     int hubPage = 0, hubPages = 1, sourceId = 0, linkedId = 0, claimId = 0, claimFilter = 0;
     std::vector<Match> suggestions;
     std::vector<int> rows;
-    int savedPage = 0;
+    int savedPage = 0, claimsPerPage = 1;
     Statistics stats;
     bool filtersSet() const;
     void initWorkspace(bool testing);
@@ -213,7 +214,7 @@ private:
     void sendChat();
     void openNotice(int id);
     void moderate(int ticket, int post);
-    void exportStats();
+    void exportStats(bool summaryOnly);
     void dispatch(Action what, int arg);
     void verifyBusiness(const std::wstring& folder);
     void verifyWorkspace(std::ostream& log);

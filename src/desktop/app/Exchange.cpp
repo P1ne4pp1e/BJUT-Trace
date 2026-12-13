@@ -112,14 +112,15 @@ void Frame::moderate(int ticket, int post) {
     if (form(box) == IDOK) notice(L"已保存处理结果");
 }
 
-void Frame::exportStats() {
-    auto csv = exportCsv(records);
-    auto destination = chooseFile(this, true);
+void Frame::exportStats(bool summaryOnly) {
+    auto destination = chooseFile(this, true, summaryOnly);
     if (destination.empty()) return;
+    auto csv = summaryOnly ? exportStatistics(stats) : exportCsv(records);
     ofstream file(destination, ios::binary);
     file.write(csv.data(), streamsize(csv.size()));
     file.close();
     require(bool(file), L"导出失败，请检查目标文件是否被占用");
-    notice(L"线索已导出，未包含账号、留言或核验说明");
+    notice(summaryOnly ? L"已导出类型、状态、分类和地点统计"
+                       : L"已导出有效线索明细，未包含账号、留言或核验说明");
 }
 } // namespace trace
