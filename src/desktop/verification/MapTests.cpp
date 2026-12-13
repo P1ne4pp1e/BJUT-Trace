@@ -20,6 +20,25 @@ static CLSID pngEncoder() {
     throw runtime_error("No PNG encoder");
 }
 
+void Frame::verifyStartup(const filesystem::path& folder) {
+    ofstream log(folder / L"startup.txt");
+    if (!log || !GetSafeHwnd() || !scratch || workspace->mode() != ModeOfUse::Practice ||
+        data.me.login != L"lin" || records.size() != 19 || unread < 1 || !records.front().hasPhoto)
+        throw runtime_error("demo startup failed");
+    log << "PASS  MFC message loop, demo user, notification and embedded attachment" << endl;
+    paint();
+    MSG command{m_hWnd, WM_KEYDOWN, '2'};
+    if (!PreTranslateMessage(&command) || !flat) throw runtime_error("2D command failed");
+    paint();
+    command.wParam = 'R';
+    if (!PreTranslateMessage(&command) || mode != Mode::Route || stops.size() != 4)
+        throw runtime_error("route command failed");
+    paint();
+    command.wParam = VK_ESCAPE;
+    if (!PreTranslateMessage(&command) || mode != Mode::Browse) throw runtime_error("return to campus failed");
+    log << "PASS  real window keyboard commands and initial drawing" << endl;
+}
+
 // 离屏验证使用与窗口相同的渲染、拾取、相机和命令。只在 --verify 时运行。
 bool Frame::verify(const wstring& folder) {
     snapshot = true;

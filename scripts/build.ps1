@@ -44,6 +44,7 @@ try {
     if ($Test) {
         & "$bin\TraceTests.exe"
         if ($LASTEXITCODE -ne 0) { throw 'Core or render test failed' }
+        Invoke-TraceVerification '--smoke' 'startup.txt'
         Invoke-TraceVerification '--verify' @('checks.txt', 'business.txt')
     }
     if ($LongIdle) {

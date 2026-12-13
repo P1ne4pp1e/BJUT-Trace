@@ -25,6 +25,7 @@ struct Update {
 class Workspace final {
 public:
     explicit Workspace(std::filesystem::path file);
+    Workspace(std::filesystem::path localFile, const Bytes& demoImage);
     ModeOfUse mode() const { return active; }
     const std::wstring& address() const { return target; }
     const std::wstring& invitation() const { return invite; }

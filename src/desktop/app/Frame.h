@@ -109,7 +109,8 @@ struct Hit {
 
 class Frame final : public CFrameWnd {
 public:
-    bool createWindow(bool testing = false, bool software = false);
+    bool createWindow(bool testing, bool software, bool demonstration);
+    void verifyStartup(const std::filesystem::path& folder);
     bool verify(const std::wstring& folder);
     void benchmark(const std::wstring& folder);
 
@@ -171,7 +172,7 @@ private:
     int savedPage = 0, claimsPerPage = 1;
     Statistics stats;
     bool filtersSet() const;
-    void initWorkspace(bool testing);
+    void initWorkspace(bool testing, bool demonstration);
     void install(Snapshot view, bool reset = false);
     void clearContext();
     int send(const Command& cmd);

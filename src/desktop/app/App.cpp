@@ -25,9 +25,9 @@ ON_EN_CHANGE(701, &Frame::OnText)
 ON_WM_CTLCOLOR()
 END_MESSAGE_MAP()
 
-bool Frame::createWindow(bool testing, bool software) {
+bool Frame::createWindow(bool testing, bool software, bool demonstration) {
     forceSoftware = software;
-    initWorkspace(testing);
+    initWorkspace(testing, demonstration);
     HICON icon = AfxGetApp()->LoadIcon(1);
     auto cls = AfxRegisterWndClass(CS_HREDRAW | CS_VREDRAW, LoadCursor(nullptr, IDC_ARROW), nullptr, icon);
     RECT work{};
@@ -46,6 +46,7 @@ bool Frame::createWindow(bool testing, bool software) {
     resetView();
     savedCampus = true;
     if (!testing) SetTimer(3, 2500, nullptr);
+    if (demonstration) notice(L"已进入体验 · 点「我的」查看耳机匹配，点「体验中」切换身份");
     return true;
 }
 

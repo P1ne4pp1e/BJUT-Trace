@@ -5,6 +5,35 @@
 1 ICON "Trace.ico"
 103 RCDATA "earbuds.jpg"
 
+1 VERSIONINFO
+ FILEVERSION 1,0,0,0
+ PRODUCTVERSION 1,0,0,0
+ FILEFLAGSMASK 0x3fL
+#ifdef _DEBUG
+ FILEFLAGS VS_FF_DEBUG
+#else
+ FILEFLAGS 0x0L
+#endif
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_APP
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "080404b0"
+        BEGIN
+            VALUE "FileDescription", "拾迹 · 校园失物招领"
+            VALUE "FileVersion", "1.0.0.0"
+            VALUE "ProductName", "BJUT-Trace"
+            VALUE "ProductVersion", "1.0.0"
+            VALUE "LegalCopyright", "GNU AGPL v3"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x804, 1200
+    END
+END
+
 202 DIALOGEX 0, 0, 340, 190
 STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CLIPCHILDREN
 FONT 10, "Microsoft YaHei UI"

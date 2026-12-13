@@ -102,11 +102,12 @@ class App final : public CWinApp {
 public:
     BOOL InitInstance() override {
         CWinApp::InitInstance();
+        const bool smoke = wcscmp(m_lpCmdLine, L"--smoke") == 0;
+        const bool demonstration = smoke || wcscmp(m_lpCmdLine, L"--demo") == 0;
         const bool bench = wcscmp(m_lpCmdLine, L"--benchmark") == 0;
         const bool verifySoftware = wcscmp(m_lpCmdLine, L"--verify-software") == 0;
         const bool software = verifySoftware || wcscmp(m_lpCmdLine, L"--software") == 0;
-        const bool testing = bench || verifySoftware || wcscmp(m_lpCmdLine, L"--verify") == 0;
-        filesystem::path output;
+        const bool testing = smoke || bench || verifySoftware || wcscmp(m_lpCmdLine, L"--verify") == 0;
         try {
             if (testing) {
                 output = filesystem::temp_directory_path() /
@@ -120,7 +121,14 @@ public:
             InitCommonControlsEx(&controls);
             auto frame = new Frame();
             m_pMainWnd = frame;
-            if (!frame->createWindow(testing, software)) throw runtime_error("MFC window init failed");
+            if (!frame->createWindow(testing, software, demonstration))
+                throw runtime_error("MFC window init failed");
+            if (smoke) {
+                // 保留正常消息循环，在首个测试计时器回调中检查启动后的真实窗口。
+                if (!frame->SetTimer(6, 100, nullptr)) throw runtime_error("startup probe unavailable");
+                startupCheck = true;
+                return TRUE;
+            }
             if (testing) {
                 if (bench)
                     frame->benchmark(output.wstring());
@@ -146,6 +154,24 @@ public:
             return FALSE;
         }
     }
+    BOOL PreTranslateMessage(MSG* msg) override {
+        if (startupCheck && msg->message == WM_TIMER && msg->wParam == 6 && m_pMainWnd &&
+            msg->hwnd == m_pMainWnd->m_hWnd) {
+            startupCheck = false;
+            auto frame = static_cast<Frame*>(m_pMainWnd);
+            frame->KillTimer(6);
+            try {
+                frame->verifyStartup(output);
+            } catch (const exception& e) {
+                ofstream file(output / L"startup.txt", ios::app);
+                file << "ERROR  " << e.what() << endl;
+                result = 1;
+            }
+            frame->PostMessage(WM_CLOSE);
+            return TRUE;
+        }
+        return CWinApp::PreTranslateMessage(msg);
+    }
     int ExitInstance() override {
         if (token) gd::GdiplusShutdown(token);
         CWinApp::ExitInstance();
@@ -153,6 +179,8 @@ public:
     }
 
 private:
+    bool startupCheck = false;
+    filesystem::path output;
     ULONG_PTR token = 0;
     int result = 0;
 };

@@ -86,6 +86,10 @@ ScratchFile::~ScratchFile() {
 }
 Workspace::Workspace(filesystem::path localFile)
     : file(std::move(localFile)), connection(make_unique<Session>(file)) {}
+// 课堂启动参数直接进入临时库，直到明确退出体验才打开正式库。
+Workspace::Workspace(filesystem::path localFile, const Bytes& demoImage) : file(std::move(localFile)) {
+    demo(demoImage);
+}
 Snapshot Workspace::read(int64_t previous) {
     lock_guard guard(operation);
     return connection->snapshot(previous);

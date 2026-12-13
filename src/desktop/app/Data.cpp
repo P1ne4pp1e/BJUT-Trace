@@ -21,10 +21,12 @@ filesystem::path databasePath() {
     return filesystem::path(path) / L"BJUT-Trace" / L"trace.db";
 }
 } // namespace
-void Frame::initWorkspace(bool testing) {
+void Frame::initWorkspace(bool testing, bool demonstration) {
     if (testing) scratch = make_unique<ScratchFile>();
-    workspace = make_unique<Workspace>(testing ? scratch->path() : databasePath());
+    auto file = testing ? scratch->path() : databasePath();
+    workspace = demonstration ? make_unique<Workspace>(file, exampleImage()) : make_unique<Workspace>(file);
     data = workspace->read();
+    unread = int(ranges::count(data.notices, false, &Notice::read));
 }
 
 int Frame::indexOf(int id) const {

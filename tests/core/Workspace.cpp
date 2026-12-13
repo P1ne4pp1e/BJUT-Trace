@@ -8,6 +8,15 @@ using namespace std;
 
 void workspaceTests() {
     TempDatabase file;
+    auto localPath = file.path;
+    localPath += L".db";
+    {
+        Workspace direct(localPath, Bytes{});
+        auto demo = direct.read();
+        expect(direct.mode() == ModeOfUse::Practice && demo.me.login == L"lin" && demo.records.size() == 19,
+               "direct demo starts as the lost-item author");
+        expect(!filesystem::exists(localPath), "direct demo leaves the production path untouched");
+    }
     Workspace home(file.path);
     expect(home.mode() == ModeOfUse::Local && !home.read().initialized,
            "normal startup has no sample accounts");
