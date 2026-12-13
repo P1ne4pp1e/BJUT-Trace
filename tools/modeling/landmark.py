@@ -8,7 +8,7 @@ sys.dont_write_bytecode = True
 import bpy
 from mathutils import Vector
 import yifu
-from build import ROOT, MODEL, PREVIEW, MAT, lighting, object_from, camera, view_settings, material
+from build import MODEL, PREVIEW, MAT, lighting, object_from, view_settings, material
 from shape import Mesh
 
 
@@ -105,15 +105,12 @@ def run(args):
     scene.view_settings.exposure = -.025
     cam = lens(scene, '东南侧 · 仰视', (118, 69, 4.6), (57, -38, 28.8), 26.9)
     front = lens(scene, '南立面', (57, 206, 73), (57, -14, 20), 51.5)
-    plan = camera(scene, '顶部轮廓', (0, -17, 20), 0, 90, 280, (2400, 2180))
     if args.quick:
         print('components', [(x.name,len(x.data.polygons)) for x in scene.objects if x.type == 'MESH'], flush=True)
-    garden = context(groups)
-    render(scene, cam, 'entrance', folder, (2400, 1410), args.quick)
-    render(scene, front, 'front', folder, (2400, 1300), args.quick)
-    garden.hide_render = True
-    render(scene, plan, 'roof', folder, (2260, 2190), args.quick)
-    garden.hide_render = False
+    context(groups)
+    if not args.no_render:
+        render(scene, cam, 'entrance', folder, (2400, 1410), args.quick)
+        render(scene, front, 'front', folder, (2400, 1300), args.quick)
     scene.camera = cam
     scene.render.resolution_x, scene.render.resolution_y = (2400, 1410)
     scene.render.filepath = '//entrance.png'
@@ -121,11 +118,13 @@ def run(args):
     if not args.quick:
         bpy.context.preferences.filepaths.save_version = 0
         bpy.ops.wm.save_as_mainfile(filepath=str(MODEL / 'Yifu.blend'), compress=True)
-    night(scene)
-    render(scene, cam, 'night', folder, (2400, 1410), args.quick)
+    if not args.no_render:
+        night(scene)
+        render(scene, cam, 'night', folder, (2400, 1410), args.quick)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--quick')
+    parser.add_argument('--no-render', action='store_true')
     run(parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []))

@@ -15,6 +15,8 @@ def check_scene(name, glb):
     scene = bpy.context.scene
     meshes = [o for o in scene.objects if o.type == 'MESH']
     if not glb:
+        if name == 'Yifu':
+            assert not any(o.type == 'CAMERA' and o.name == '顶部轮廓' for o in scene.objects), '删除独立屋盖展示相机'
         assert scene.camera and scene.camera.type == 'CAMERA', name + ' 无默认相机'
         assert not [o for o in scene.objects if o.type == 'FONT'], '字体应先转成网格'
         assert not [font.filepath for font in bpy.data.fonts
