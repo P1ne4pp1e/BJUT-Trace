@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="app"><UniqueIdentifier>{cc8eb305-0652-5f27-abc7-4216e9d5bdee}</UniqueIdentifier></Filter>
+    <Filter Include="map"><UniqueIdentifier>{820b9fd8-beec-5fdb-b92f-c51944876352}</UniqueIdentifier></Filter>
+    <Filter Include="resources"><UniqueIdentifier>{e67f2ce4-4b16-58f3-8fe5-d6211e6ffdb4}</UniqueIdentifier></Filter>
+    <Filter Include="ui"><UniqueIdentifier>{2c1c0d29-c963-5427-819a-95265e8e6ce2}</UniqueIdentifier></Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="app\App.cpp"><Filter>app</Filter></ClCompile>
+    <ClCompile Include="app\Benchmark.cpp"><Filter>app</Filter></ClCompile>
+    <ClCompile Include="app\Run.cpp"><Filter>app</Filter></ClCompile>
+    <ClCompile Include="map\Labels.cpp"><Filter>map</Filter></ClCompile>
+    <ClCompile Include="map\Scene.cpp"><Filter>map</Filter></ClCompile>
+    <ClCompile Include="ui\Draw.cpp"><Filter>ui</Filter></ClCompile>
+    <ClCompile Include="ui\Interface.cpp"><Filter>ui</Filter></ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="app\Frame.h"><Filter>app</Filter></ClInclude>
+    <ClInclude Include="map\Scene.h"><Filter>map</Filter></ClInclude>
+    <ClInclude Include="ui\Draw.h"><Filter>ui</Filter></ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="..\..\assets\icons\Trace.ico"><Filter>resources</Filter></Image>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\assets\maps\Library.mesh"><Filter>resources</Filter></None>
+    <None Include="..\..\assets\maps\Pingleyuan.mesh"><Filter>resources</Filter></None>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="resources\scene.rc"><Filter>resources</Filter></ResourceCompile>
+  </ItemGroup>
+</Project>

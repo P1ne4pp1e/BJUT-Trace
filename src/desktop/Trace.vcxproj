@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration><Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration><Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <Keyword>MFCProj</Keyword>
+    <ProjectGuid>{797a0387-a926-404a-b359-e7165cadd625}</ProjectGuid>
+    <RootNamespace>Trace</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <Import Project="..\..\build\Config.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseOfMfc>Static</UseOfMfc>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <Import Project="..\..\build\Trace.props" />
+  <PropertyGroup>
+    <TargetName>BJUT-Trace</TargetName>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile><PreprocessorDefinitions>_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions></ClCompile>
+    <Link><SubSystem>Windows</SubSystem></Link>
+    <Manifest><EnableDpiAwareness>PerMonitorHighDPIAware</EnableDpiAwareness></Manifest>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="app\App.cpp" />
+    <ClCompile Include="app\Benchmark.cpp" />
+    <ClCompile Include="app\Run.cpp" />
+    <ClCompile Include="map\Labels.cpp" />
+    <ClCompile Include="map\Scene.cpp" />
+    <ClCompile Include="ui\Draw.cpp" />
+    <ClCompile Include="ui\Interface.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="app\Frame.h" />
+    <ClInclude Include="map\Scene.h" />
+    <ClInclude Include="ui\Draw.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="..\..\assets\icons\Trace.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\assets\maps\Library.mesh" />
+    <None Include="..\..\assets\maps\Pingleyuan.mesh" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="resources\scene.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\core\TraceCore.vcxproj">
+      <Project>{0d67b43a-1ed3-52a9-a022-b13594736651}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

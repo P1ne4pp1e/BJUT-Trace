@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="assets"><UniqueIdentifier>{8aab5d92-90e4-5c18-bd6d-64b73ebdd123}</UniqueIdentifier></Filter>
+    <Filter Include="main"><UniqueIdentifier>{78f7e40f-b84f-5c1a-8081-1fd4f7ad5cf1}</UniqueIdentifier></Filter>
+    <Filter Include="map"><UniqueIdentifier>{cf58a5e5-4201-5c74-b6d4-42bd5e355506}</UniqueIdentifier></Filter>
+    <Filter Include="resources"><UniqueIdentifier>{d5725a56-ff7c-536d-829e-6efce5288358}</UniqueIdentifier></Filter>
+    <Filter Include="shared"><UniqueIdentifier>{0022d71a-b99a-552e-9baf-cc94132ac1fe}</UniqueIdentifier></Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\src\desktop\map\Scene.cpp"><Filter>shared</Filter></ClCompile>
+    <ClCompile Include="main.cpp"><Filter>main</Filter></ClCompile>
+    <ClCompile Include="map\map_tests.cpp"><Filter>map</Filter></ClCompile>
+    <ClCompile Include="map\scene_tests.cpp"><Filter>map</Filter></ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="assets\check_blender.py"><Filter>assets</Filter></None>
+    <None Include="assets\check_map.py"><Filter>assets</Filter></None>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="..\src\desktop\resources\scene.rc"><Filter>resources</Filter></ResourceCompile>
+  </ItemGroup>
+</Project>

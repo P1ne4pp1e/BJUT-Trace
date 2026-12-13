@@ -1,0 +1,8 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+  </Configurations>
+  <Project Path="src/desktop/Trace.vcxproj" Id="797a0387-a926-404a-b359-e7165cadd625" />
+  <Project Path="src/core/TraceCore.vcxproj" Id="0d67b43a-1ed3-52a9-a022-b13594736651" />
+  <Project Path="tests/TraceTests.vcxproj" Id="56f25669-5154-577a-8de3-0012ee273fd9" />
+</Solution>

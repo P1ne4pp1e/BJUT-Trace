@@ -1,0 +1,18 @@
+* text=auto
+*.cpp text eol=lf
+*.h text eol=lf
+*.inc text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.ps1 text eol=crlf
+*.slnx text eol=crlf
+*.vcxproj text eol=crlf
+*.filters text eol=crlf
+*.props text eol=crlf
+*.rc text eol=crlf
+*.ico binary
+*.mesh binary
+*.blend binary
+*.glb binary
+*.png binary
+*.jpg binary
