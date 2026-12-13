@@ -7,6 +7,7 @@ void rankingTests();
 void claimTests();
 void adminTests();
 void collaborationTests();
+void workspaceTests();
 int mapTests();
 int sceneTests();
 
@@ -19,6 +20,7 @@ int wmain(int argc, wchar_t** argv) try {
     claimTests();
     adminTests();
     collaborationTests();
+    workspaceTests();
     if (mapTests() != 0) return 1;
     if (sceneTests() != 0) return 1;
     std::cout << "All tests passed.\n";

@@ -33,6 +33,7 @@
     <ClCompile Include="core\Claims.cpp" />
     <ClCompile Include="core\Posts.cpp" />
     <ClCompile Include="core\Ranking.cpp" />
+    <ClCompile Include="core\Workspace.cpp" />
     <ClCompile Include="lan\Collaboration.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="map\map_tests.cpp" />

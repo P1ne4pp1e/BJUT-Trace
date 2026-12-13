@@ -16,6 +16,7 @@
     <ClCompile Include="core\Claims.cpp"><Filter>core</Filter></ClCompile>
     <ClCompile Include="core\Posts.cpp"><Filter>core</Filter></ClCompile>
     <ClCompile Include="core\Ranking.cpp"><Filter>core</Filter></ClCompile>
+    <ClCompile Include="core\Workspace.cpp"><Filter>core</Filter></ClCompile>
     <ClCompile Include="lan\Collaboration.cpp"><Filter>lan</Filter></ClCompile>
     <ClCompile Include="main.cpp"><Filter>main</Filter></ClCompile>
     <ClCompile Include="map\map_tests.cpp"><Filter>map</Filter></ClCompile>

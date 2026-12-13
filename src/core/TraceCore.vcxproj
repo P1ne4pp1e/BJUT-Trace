@@ -31,6 +31,7 @@
     <ClCompile Include="domain\Time.cpp" />
     <ClCompile Include="lan\Channel.cpp" />
     <ClCompile Include="lan\Collaboration.cpp" />
+    <ClCompile Include="service\Workspace.cpp" />
     <ClCompile Include="storage\Administration.cpp" />
     <ClCompile Include="storage\Claims.cpp" />
     <ClCompile Include="storage\Database.cpp" />
@@ -47,6 +48,7 @@
     <ClInclude Include="lan\Channel.h" />
     <ClInclude Include="lan\Collaboration.h" />
     <ClInclude Include="lan\Wire.h" />
+    <ClInclude Include="service\Workspace.h" />
     <ClInclude Include="storage\Database.h" />
     <ClInclude Include="storage\Session.h" />
   </ItemGroup>
