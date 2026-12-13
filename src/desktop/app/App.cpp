@@ -185,7 +185,7 @@ void Frame::OnText() {
         matches = search(query);
         for (int i = 0; i < int(records.size()); ++i) {
             const auto& r = records[i];
-            if (r.state == PostState::Open && textMatches(r, query))
+            if (r.isPublic() && textMatches(r, query))
                 matches.push_back({{r.place, r.level, r.zone}, r.item, i});
         }
         help = false;

@@ -144,10 +144,8 @@ void Frame::editPost(Record draft) {
         if (id == Floor) adjustAreas();
         if (id == Kind) adjustKind();
         if (id == SelectFile) {
-            CFileDialog picker(TRUE, nullptr, nullptr, OFN_FILEMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR,
-                               L"照片 (*.jpg;*.jpeg;*.png;*.bmp)|*.jpg;*.jpeg;*.png;*.bmp||", &box);
-            if (picker.DoModal() != IDOK) return;
-            filesystem::path file(picker.GetPathName().GetString());
+            auto file = chooseFile(&box, false);
+            if (file.empty()) return;
             auto result = runJob(&box, [&] {
                 auto bytes = loadImageFile(file);
                 auto thumbnail = decodeImage(bytes, 540);

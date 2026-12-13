@@ -54,7 +54,7 @@ void validate(Record& p) {
 const string projection = R"sql(
     SELECT p.id,p.owner,u.name,p.kind,p.title,p.category,p.color,p.brand,p.description,p.question,
            p.location,p.floor,p.zone,p.at,p.status,p.version,
-           EXISTS(SELECT 1 FROM photos WHERE post=p.id), CASE WHEN p.owner=? THEN p.route ELSE '' END
+           EXISTS(SELECT 1 FROM photos WHERE post=p.id), CASE WHEN p.owner=? THEN p.route ELSE '' END, u.disabled
     FROM posts p JOIN users u ON u.id=p.owner
 )sql";
 
@@ -79,6 +79,7 @@ Record decode(Statement& s) {
     p.state = PostState(s.integer(14));
     p.version = s.integer(15);
     p.hasPhoto = s.integer(16) != 0;
+    p.authorDisabled = s.integer(18) != 0;
     wistringstream route(s.text(17));
     wstring key;
     while (route >> key)

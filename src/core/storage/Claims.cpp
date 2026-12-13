@@ -210,8 +210,10 @@ int Session::execute(const Say& cmd) {
     notify(user == c.owner ? c.applicant : c.owner, L"「" + c.title + L"」收到新留言", c.target, c.id);
     return c.id;
 }
-int Session::execute(const ReadNotices&) {
-    Statement(db, "UPDATE notices SET seen=1 WHERE recipient=? AND seen=0").bind(user).run();
+int Session::execute(const ReadNotices& cmd) {
+    Statement(db, "UPDATE notices SET seen=1 WHERE recipient=? AND seen=0 AND (?=0 OR id=?)")
+        .bind(user, cmd.id, cmd.id)
+        .run();
     return 0;
 }
 } // namespace trace

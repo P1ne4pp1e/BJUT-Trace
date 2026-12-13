@@ -32,6 +32,10 @@ void Frame::verifyBusiness(const wstring& folder) {
     };
     auto ok = [](Sheet& d) { d.press(IDOK); };
     layout(1520, 920, 1.);
+    // 重新载入原始体验库，避免上一组同名、撤下测试污染统计。
+    script = ok;
+    action(Action::Leave);
+    action(Action::Practice);
     changeMode(Mode::Browse);
     int found = records.front().id;
     auto mine = ranges::find_if(records, [&](auto& r) { return !r.route.empty(); })->id;
@@ -52,6 +56,16 @@ void Frame::verifyBusiness(const wstring& folder) {
     check(detail >= 0 && previewId == found && linkedId == mine,
           "photo and match linkage reach the correct record");
     draw(L"earbuds");
+    layout(1060, 672, 1.);
+    resetView();
+    draw(L"compact_photo");
+    script = [&](Sheet& box) {
+        box.capture((root / L"details.png").wstring());
+        box.press(IDOK);
+    };
+    click(Action::Info);
+    layout(1520, 920, 1.);
+    resetView();
     click(Action::Favorite, found);
     check(data.favorites.size() == 1, "save favorite through the sidebar");
     script = [&](Sheet& box) {
@@ -93,6 +107,10 @@ void Frame::verifyBusiness(const wstring& folder) {
     click(Action::Hub, int(Hub::Inbox));
     check(unread > 0, "notice arrives for other user");
     draw(L"inbox");
+    int before = unread;
+    click(Action::SeeNotice, data.notices.front().id);
+    check(hub == Hub::Claims && unread == before - 1, "opening a notice marks just that notice read");
+    click(Action::Hub, int(Hub::Inbox));
     click(Action::ReadAll);
     check(unread == 0, "mark notifications read");
     click(Action::Hub, int(Hub::Claims));
@@ -101,20 +119,63 @@ void Frame::verifyBusiness(const wstring& folder) {
     check(claim(application)->state == ClaimState::Done && lookup(mine)->state == PostState::Returned,
           "dual handoff removes matched posts");
     draw(L"completed");
+    click(Action::Browse);
+    int flagged = ranges::find_if(records, [&](const Record& r) {
+                      return r.owner != data.me.id && r.state == PostState::Open;
+                  })->id;
+    click(Action::Record, indexOf(flagged));
+    script = [](Sheet& box) {
+        box.set(410, L"包含需要核对的信息");
+        box.press(IDOK);
+    };
+    click(Action::Report, flagged);
     script = [](Sheet& box) { box.press(462); };
     click(Action::Connect);
     click(Action::Account);
     click(Action::Hub, int(Hub::Statistics));
     check(stats.returned == 2 && data.claims.empty(), "statistics and private conversations are separate");
     draw(L"statistics");
+    nextFile = root / L"report.csv";
+    click(Action::Export);
+    check(filesystem::file_size(root / L"report.csv") > 120, "CSV export writes through the desktop action");
+    click(Action::Hub, int(Hub::Reports));
+    draw(L"reports");
+    script = [](Sheet& box) {
+        box.choose(412, 1);
+        box.set(410, L"暂停展示，等待核对");
+        box.press(IDOK);
+    };
+    click(Action::Moderate, data.reports.at(0).id);
+    check(lookup(flagged)->state == PostState::Hidden && data.reports.at(0).resolved,
+          "report action hides publication");
+    click(Action::Hub, int(Hub::AllPosts));
+    script = [](Sheet& box) {
+        box.set(410, L"已核实内容");
+        box.press(IDOK);
+    };
+    click(Action::Visibility, flagged);
+    check(lookup(flagged)->state == PostState::Open, "restore after verification");
+    click(Action::Hub, int(Hub::Statistics));
     layout(1060, 672, 1.);
     draw(L"compact_statistics");
     click(Action::Hub, int(Hub::Accounts));
     draw(L"members");
+    const auto userId = ranges::find(data.accounts, L"zhou", &Account::login)->id;
+    script = ok;
+    click(Action::Suspend, userId);
+    click(Action::Browse);
+    check(ranges::none_of(shown, [&](int i) { return records[i].owner == userId; }),
+          "suspended posts also disappear from admin public map");
+    click(Action::Account);
+    click(Action::Hub, int(Hub::Accounts));
+    script = ok;
+    click(Action::Suspend, userId);
+    check(!ranges::find(data.accounts, L"zhou", &Account::login)->disabled, "administrator restores account");
     script = ok;
     click(Action::Logout);
     check(workspace->mode() == ModeOfUse::Local && records.empty() && data.initialized,
           "demo exit returns to original database");
+    verifyWorkspace(log);
     log << "ALL MFC WORKFLOWS PASSED" << endl;
 }
 } // namespace trace

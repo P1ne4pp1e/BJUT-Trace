@@ -61,6 +61,7 @@ void Frame::openNotice(int id) {
     auto it = ranges::find(data.notices, id, &Notice::id);
     if (it == data.notices.end()) return;
     auto item = *it;
+    if (!item.read) send(ReadNotices{id});
     if (item.claim && claim(item.claim)) {
         openHub(Hub::Claims, item.claim);
         return;
@@ -113,14 +114,12 @@ void Frame::moderate(int ticket, int post) {
 
 void Frame::exportStats() {
     auto csv = exportCsv(records);
-    auto name = L"Trace-" + dateText(today()) + L".csv";
-    CFileDialog save(FALSE, L"csv", name.c_str(), OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR | OFN_PATHMUSTEXIST,
-                     L"CSV 统计表 (*.csv)|*.csv||", this);
-    if (save.DoModal() != IDOK) return;
-    ofstream file(filesystem::path(save.GetPathName().GetString()), ios::binary);
+    auto destination = chooseFile(this, true);
+    if (destination.empty()) return;
+    ofstream file(destination, ios::binary);
     file.write(csv.data(), streamsize(csv.size()));
     file.close();
     require(bool(file), L"导出失败，请检查目标文件是否被占用");
-    notice(L"统计已导出，文件不含个人信息");
+    notice(L"线索已导出，未包含账号、留言或核验说明");
 }
 } // namespace trace

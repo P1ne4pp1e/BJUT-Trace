@@ -14,7 +14,7 @@ void waitUntil(CWnd* owner, std::function<bool()> ready);
 template <class Work> auto runJob(CWnd* owner, Work work) {
     using namespace std::chrono_literals;
     auto job = std::async(std::launch::async, std::move(work));
-    if (job.wait_for(160ms) != std::future_status::ready)
+    if (owner && owner->IsWindowVisible() && job.wait_for(160ms) != std::future_status::ready)
         waitUntil(owner, [&] { return job.wait_for(0ms) == std::future_status::ready; });
     return job.get();
 }

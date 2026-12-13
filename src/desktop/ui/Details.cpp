@@ -6,7 +6,7 @@ namespace trace {
 void Frame::detailPanel(Draw& d, double y) {
     const auto& r = records.at(detail);
     double x = mapW() + 22, w = panel - 44;
-    bool found = r.kind == 1, mine = data.me.id == r.owner, active = r.state == PostState::Open;
+    bool found = r.kind == 1, mine = data.me.id == r.owner, active = r.isPublic();
     bool favorite = ranges::find(data.favorites, r.id) != data.favorites.end();
     bool compact = height < 800;
     button(d, {x - 6, y - 4, 110, 30}, Action::DetailBack, 0,

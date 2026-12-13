@@ -8,7 +8,7 @@ Statistics statistics(const vector<Record>& records) {
     Statistics stats;
     map<wstring, int> groups, location;
     for (const auto& p : records) {
-        if (p.state == PostState::Withdrawn || p.state == PostState::Hidden) continue;
+        if (p.authorDisabled || p.state == PostState::Withdrawn || p.state == PostState::Hidden) continue;
         ++(p.kind == 1 ? stats.found : stats.lost);
         stats.open += p.state == PostState::Open;
         stats.handoff += p.state == PostState::Handoff;

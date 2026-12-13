@@ -142,14 +142,13 @@ bool textMatches(const Record& p, const wstring& query) {
 vector<Match> rankMatches(const Record& source, const vector<Record>& records, const Network& net,
                           size_t limit) {
     vector<Match> result;
-    if (source.state != PostState::Open || !limit || source.place < 0) return result;
+    if (!source.isPublic() || !limit || source.place < 0) return result;
     Traits from(source);
     vector<double> costs(places.size(), -1);
     vector<bool> corridor;
     if (!source.route.empty()) corridor = net.corridor(source.route, 65);
     for (auto& p : records) {
-        if (p.state != PostState::Open || p.kind == source.kind || (source.owner && p.owner == source.owner))
-            continue;
+        if (!p.isPublic() || p.kind == source.kind || (source.owner && p.owner == source.owner)) continue;
         const int gap = source.kind == 2 ? p.at() - source.at() : source.at() - p.at();
         if (gap < -30 || gap > 30 * 1440) continue;
         Traits to(p);

@@ -7,13 +7,13 @@
 
 namespace trace::wire {
 // 使用固定字宽、小端和长度前缀。协议里的字段顺序独立于 C++ 布局与指针大小。
-constexpr int version = 1;
+constexpr int version = 2;
 constexpr size_t maxPacket = 32 * 1024 * 1024;
 enum class Operation { Authenticate, Read, Change, Photo };
 
 template <class IO> void fields(IO& io, Record& r) {
     io(r.place, r.level, r.zone, r.kind, r.item, r.minutes, r.id, r.owner, r.day, r.version, r.state, r.author,
-       r.category, r.color, r.brand, r.description, r.question, r.route, r.hasPhoto);
+       r.category, r.color, r.brand, r.description, r.question, r.route, r.hasPhoto, r.authorDisabled);
 }
 template <class IO> void fields(IO& io, Account& a) {
     io(a.id, a.login, a.name, a.admin, a.disabled);
@@ -62,7 +62,9 @@ template <class IO> void fields(IO& io, Decide& c) {
 template <class IO> void fields(IO& io, Say& c) {
     io(c.claim, c.message);
 }
-template <class IO> void fields(IO&, ReadNotices&) {}
+template <class IO> void fields(IO& io, ReadNotices& c) {
+    io(c.id);
+}
 template <class IO> void fields(IO& io, Report& c) {
     io(c.post, c.reason);
 }

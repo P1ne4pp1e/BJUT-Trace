@@ -244,7 +244,7 @@ vector<int> visibleRecords(const vector<Record>& records, const Filter& f, const
     vector<int> result;
     for (int i = 0; i < int(records.size()); ++i) {
         auto& rec = records[i];
-        if (rec.state != PostState::Open || rec.day < f.fromDay || rec.day > f.toDay) continue;
+        if (!rec.isPublic() || rec.day < f.fromDay || rec.day > f.toDay) continue;
         if (!f.category.empty() && f.category != rec.category) continue;
         if (f.kind && f.kind != rec.kind) continue;
         if (f.place >= 0 && f.place != rec.place) continue;

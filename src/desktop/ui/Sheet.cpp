@@ -217,8 +217,8 @@ void Sheet::press(int id) {
     if (!GetDlgItem(id)) throw runtime_error("missing native action");
     auto control = GetDlgItem(id);
     if (!control->IsWindowEnabled()) return;
-    // BM_CLICK 依赖对话框处于活动状态。后台验证默认按钮时派发相同的 WM_COMMAND 通知。
-    if (id == IDOK || id == IDCANCEL)
+    // BM_CLICK 依赖对话框处于活动状态。后台验证自绘按钮时派发相同的 WM_COMMAND 通知。
+    if ((control->GetStyle() & BS_TYPEMASK) == BS_OWNERDRAW)
         SendMessage(WM_COMMAND, MAKEWPARAM(id, BN_CLICKED), LPARAM(control->m_hWnd));
     else
         SendDlgItemMessage(id, BM_CLICK);

@@ -156,7 +156,8 @@ private:
     Filter extra;
     PhotoPixels preview;
     int previewId = 0, unread = 0;
-    std::filesystem::path reviewDirectory;
+    std::filesystem::path reviewDirectory, nextFile;
+    std::filesystem::path chooseFile(CWnd* owner, bool saving);
     std::function<void(Sheet&)> script;
     Hub hub = Hub::Campus, previousHub = Hub::Campus;
     int hubPage = 0, hubPages = 1, sourceId = 0, linkedId = 0, claimId = 0, claimFilter = 0;
@@ -212,6 +213,7 @@ private:
     void exportStats();
     void dispatch(Action what, int arg);
     void verifyBusiness(const std::wstring& folder);
+    void verifyWorkspace(std::ostream& log);
     std::vector<int> shown, totals;
     std::vector<Result> matches;
     std::vector<Hit> hits;

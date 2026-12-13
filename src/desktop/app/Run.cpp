@@ -1,4 +1,5 @@
 #include "Frame.h"
+#include <afxole.h>
 #pragma comment(                                                                                               \
     linker,                                                                                                    \
     "/manifestdependency:\"type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
@@ -85,6 +86,7 @@ public:
         auto output = filesystem::temp_directory_path() / L"BJUT-Trace-Review";
         if (testing) filesystem::create_directories(output);
         try {
+            if (!AfxOleInit()) throw runtime_error("COM initialization failed");
             gd::GdiplusStartupInput in;
             if (gd::GdiplusStartup(&token, &in, nullptr) != gd::Ok) throw runtime_error("GDI+ init failed");
             INITCOMMONCONTROLSEX controls{sizeof(controls), ICC_STANDARD_CLASSES};

@@ -110,7 +110,9 @@ struct Say {
     int claim;
     std::wstring message;
 };
-struct ReadNotices {};
+struct ReadNotices {
+    int id = 0;
+};
 struct Report {
     int post;
     std::wstring reason;

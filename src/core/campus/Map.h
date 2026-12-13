@@ -87,6 +87,8 @@ struct Record : Location {
     std::wstring author, category, color, brand, description, question;
     std::vector<int> route;
     bool hasPhoto = false;
+    bool authorDisabled = false;
+    bool isPublic() const { return !authorDisabled && state == PostState::Open; }
     int at() const { return day * 1440 + minutes; }
 };
 struct Filter : Location {

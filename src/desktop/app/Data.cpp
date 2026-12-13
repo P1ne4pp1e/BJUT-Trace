@@ -1,6 +1,7 @@
 #include "Frame.h"
 #include "Sheet.h"
 #include <shlobj.h>
+#include <afxdlgs.h>
 #include <chrono>
 
 using namespace std;
@@ -161,6 +162,20 @@ void Frame::synchronize(bool refresh) {
     } catch (const exception& e) {
         offline(e);
     }
+}
+filesystem::path Frame::chooseFile(CWnd* owner, bool saving) {
+    // 验证只代替系统文件选择步骤，读取、缩放、写入和导出沿用相同路径。
+    if (snapshot && scratch) return exchange(nextFile, filesystem::path{});
+    DuringModal freeze(modal);
+    auto name = L"Trace-" + dateText(today()) + L".csv";
+    CFileDialog picker(!saving, saving ? L"csv" : nullptr, saving ? name.c_str() : nullptr,
+                       OFN_NOCHANGEDIR | OFN_PATHMUSTEXIST |
+                           (saving ? OFN_OVERWRITEPROMPT : OFN_FILEMUSTEXIST | OFN_HIDEREADONLY),
+                       saving ? L"CSV 线索表 (*.csv)|*.csv||"
+                              : L"照片 (*.jpg;*.jpeg;*.png;*.bmp)|*.jpg;*.jpeg;*.png;*.bmp||",
+                       owner);
+    if (picker.DoModal() != IDOK) return {};
+    return filesystem::path(picker.GetPathName().GetString());
 }
 int Frame::form(Sheet& sheet) {
     DuringModal freeze(modal);
