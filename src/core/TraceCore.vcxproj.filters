@@ -8,8 +8,10 @@
   <ItemGroup>
     <ClCompile Include="campus\Map.cpp"><Filter>campus</Filter></ClCompile>
     <ClCompile Include="domain\Commands.cpp"><Filter>domain</Filter></ClCompile>
+    <ClCompile Include="domain\Matching.cpp"><Filter>domain</Filter></ClCompile>
     <ClCompile Include="domain\Photo.cpp"><Filter>domain</Filter></ClCompile>
     <ClCompile Include="domain\Time.cpp"><Filter>domain</Filter></ClCompile>
+    <ClCompile Include="storage\Claims.cpp"><Filter>storage</Filter></ClCompile>
     <ClCompile Include="storage\Database.cpp"><Filter>storage</Filter></ClCompile>
     <ClCompile Include="storage\Identity.cpp"><Filter>storage</Filter></ClCompile>
     <ClCompile Include="storage\Publications.cpp"><Filter>storage</Filter></ClCompile>
@@ -18,6 +20,7 @@
   <ItemGroup>
     <ClInclude Include="campus\Map.h"><Filter>campus</Filter></ClInclude>
     <ClInclude Include="domain\Commands.h"><Filter>domain</Filter></ClInclude>
+    <ClInclude Include="domain\Matching.h"><Filter>domain</Filter></ClInclude>
     <ClInclude Include="domain\Photo.h"><Filter>domain</Filter></ClInclude>
     <ClInclude Include="storage\Database.h"><Filter>storage</Filter></ClInclude>
     <ClInclude Include="storage\Session.h"><Filter>storage</Filter></ClInclude>

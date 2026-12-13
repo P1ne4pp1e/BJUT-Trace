@@ -5,7 +5,7 @@ namespace trace {
 Session::Session(const filesystem::path& path, bool isLocal) : db(path), local(isLocal) {
     Transaction tx(db);
     auto version = db.number("PRAGMA user_version");
-    if (version > 2) throw UserError(L"数据文件由较新的拾迹版本创建，请先更新程序");
+    if (version > 3) throw UserError(L"数据文件由较新的拾迹版本创建，请先更新程序");
     if (!version) {
         db.exec(R"sql(
             CREATE TABLE meta(id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL);
@@ -36,6 +36,31 @@ Session::Session(const filesystem::path& path, bool isLocal) : db(path), local(i
             PRAGMA user_version=2;
         )sql");
     }
+    if (version < 3) {
+        db.exec(R"sql(
+            CREATE TABLE claims(
+                id INTEGER PRIMARY KEY, target INTEGER NOT NULL REFERENCES posts,
+                linked INTEGER REFERENCES posts, applicant INTEGER NOT NULL REFERENCES users,
+                proof TEXT NOT NULL, status INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL,
+                owner_ok INTEGER NOT NULL DEFAULT 0, applicant_ok INTEGER NOT NULL DEFAULT 0
+            );
+            CREATE UNIQUE INDEX active_application ON claims(target,applicant) WHERE status IN (0,1);
+            CREATE UNIQUE INDEX one_approval ON claims(target) WHERE status=1;
+            CREATE INDEX by_applicant ON claims(applicant,updated DESC);
+            CREATE INDEX by_related ON claims(linked,status);
+            CREATE TABLE messages(
+                id INTEGER PRIMARY KEY, claim INTEGER NOT NULL REFERENCES claims, sender INTEGER NOT NULL REFERENCES users,
+                at INTEGER NOT NULL, body TEXT NOT NULL
+            );
+            CREATE INDEX chat_order ON messages(claim,id);
+            CREATE TABLE notices(
+                id INTEGER PRIMARY KEY, recipient INTEGER NOT NULL REFERENCES users, body TEXT NOT NULL, at INTEGER NOT NULL,
+                post INTEGER NOT NULL, claim INTEGER NOT NULL, seen INTEGER NOT NULL DEFAULT 0
+            );
+            CREATE INDEX inbox ON notices(recipient,id DESC);
+            PRAGMA user_version=3;
+        )sql");
+    }
     tx.commit();
 }
 Account Session::current() {
@@ -56,6 +81,7 @@ Snapshot Session::snapshot(int64_t previous) {
     if (previous != revision) {
         view.revision = revision;
         loadRecords(view);
+        if (user) loadInbox(view);
         view.initialized = db.number("SELECT EXISTS(SELECT 1 FROM users)") != 0;
     }
     tx.commit();

@@ -29,6 +29,16 @@ wstring dateText(int dayNumber) {
 wstring dateTime(int minute) {
     return dateText(minute / 1440) + L" " + clockText(minute % 1440);
 }
+wstring claimName(ClaimState state) {
+    switch (state) {
+    case ClaimState::Pending: return L"待核验";
+    case ClaimState::Approved: return L"待交接";
+    case ClaimState::Declined: return L"未通过";
+    case ClaimState::Cancelled: return L"已取消";
+    case ClaimState::Done: return L"已完成";
+    }
+    throw logic_error("unknown claim state");
+}
 wstring stateName(PostState state) {
     switch (state) {
     case PostState::Open: return L"进行中";

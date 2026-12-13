@@ -102,6 +102,20 @@ void Session::loadRecords(Snapshot& view) {
     while (favorites.next())
         view.favorites.push_back(favorites.integer(0));
 }
+vector<Record> Session::candidatesFor(const Record& source) {
+    // 只比较时间兼容、类型相反的公开线索，一次读取避免逐条重新 Prepare。
+    Statement q(db, (projection + R"sql(
+        WHERE p.status=0 AND p.kind<>? AND p.owner<>? AND u.disabled=0
+          AND p.at BETWEEN ? AND ? AND (p.category=? OR p.category='其他' OR ?='其他')
+    )sql")
+                        .c_str());
+    int past = source.kind == 1 ? 43200 : 30, future = source.kind == 1 ? 30 : 43200;
+    q.bind(user, source.kind, user, source.at() - past, source.at() + future, source.category, source.category);
+    vector<Record> list;
+    while (q.next())
+        list.push_back(decode(q));
+    return list;
+}
 Record Session::readPost(int id) {
     Statement query(db, (projection + " WHERE p.id=?").c_str());
     query.bind(user, id);
@@ -129,6 +143,10 @@ int Session::execute(const SavePost& cmd) {
         require(old.owner == user && old.state == PostState::Open, L"只能修改自己进行中的线索");
         require(old.version == p.version, L"线索已更新，请刷新后再修改");
         require(old.kind == p.kind, L"发布后不能更改寻物与招领类型");
+        require(!Statement(db, "SELECT 1 FROM claims WHERE status=0 AND (target=? OR linked=?)")
+                     .bind(id, id)
+                     .next(),
+                L"已有待处理的申请，请先处理申请再编辑");
         Statement(db, R"sql(UPDATE posts SET title=?,category=?,color=?,brand=?,description=?,question=?,
             location=?,floor=?,zone=?,at=?,route=?,updated=?,version=version+1 WHERE id=?)sql")
             .bind(p.item, p.category, p.color, p.brand, p.description, p.question, placeKey(p.place), p.level,
@@ -147,6 +165,7 @@ int Session::execute(const SavePost& cmd) {
         auto jpeg = normalizePhoto(cmd.image);
         Statement(db, "INSERT OR REPLACE INTO photos(post,jpeg) VALUES(?,?)").bind(id, jpeg).run();
     }
+    if (!cmd.post.id) suggest(id);
     return id;
 }
 int Session::execute(const ChangePost& cmd) {
@@ -162,9 +181,8 @@ int Session::execute(const ChangePost& cmd) {
         require(p.state == PostState::Open, L"已有交接时请先在申请中处理");
         next = cmd.action == PostAction::Finish ? PostState::Returned : PostState::Withdrawn;
     }
-    Statement(db, "UPDATE posts SET status=?,updated=?,version=version+1 WHERE id=?")
-        .bind(int(next), nowMinutes(), cmd.id)
-        .run();
+    if (next != PostState::Open) releasePending(cmd.id, 0, ClaimState::Cancelled);
+    setState(cmd.id, next);
     return cmd.id;
 }
 int Session::execute(const Bookmark& cmd) {

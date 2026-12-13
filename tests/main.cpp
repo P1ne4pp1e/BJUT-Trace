@@ -2,12 +2,16 @@
 
 void accountTests();
 void postTests();
+void rankingTests();
+void claimTests();
 int mapTests();
 int sceneTests();
 
 int main() try {
     accountTests();
     postTests();
+    rankingTests();
+    claimTests();
     if (mapTests() != 0) return 1;
     if (sceneTests() != 0) return 1;
     std::cout << "All tests passed.\n";

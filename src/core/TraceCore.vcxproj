@@ -25,8 +25,10 @@
   <ItemGroup>
     <ClCompile Include="campus\Map.cpp" />
     <ClCompile Include="domain\Commands.cpp" />
+    <ClCompile Include="domain\Matching.cpp" />
     <ClCompile Include="domain\Photo.cpp" />
     <ClCompile Include="domain\Time.cpp" />
+    <ClCompile Include="storage\Claims.cpp" />
     <ClCompile Include="storage\Database.cpp" />
     <ClCompile Include="storage\Identity.cpp" />
     <ClCompile Include="storage\Publications.cpp" />
@@ -35,6 +37,7 @@
   <ItemGroup>
     <ClInclude Include="campus\Map.h" />
     <ClInclude Include="domain\Commands.h" />
+    <ClInclude Include="domain\Matching.h" />
     <ClInclude Include="domain\Photo.h" />
     <ClInclude Include="storage\Database.h" />
     <ClInclude Include="storage\Session.h" />

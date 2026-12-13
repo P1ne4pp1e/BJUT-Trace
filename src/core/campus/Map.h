@@ -61,6 +61,7 @@ struct Camera {
 class Network {
 public:
     Network();
+    std::vector<bool> corridor(const std::vector<int>& stops, double radius) const;
     std::vector<Point> route(int start, int end) const;
 
 private:

@@ -1,4 +1,5 @@
 #include "Map.h"
+#include "domain/Matching.h"
 #include <algorithm>
 #include <cwctype>
 #include <functional>
@@ -220,13 +221,26 @@ static bool nearLeg(const vector<Point>& leg, int place, double radius) {
     return false;
 }
 
+vector<bool> Network::corridor(const vector<int>& stops, double radius) const {
+    // 一个地点通常有多条线索，只需按地点算一次与路线的距离。
+    vector<bool> included(places.size(), false);
+    for (int stop : stops)
+        included.at(stop) = true;
+    if (radius <= 0) return included;
+    for (size_t i = 1; i < stops.size(); ++i) {
+        auto leg = route(stops[i - 1], stops[i]);
+        if (leg.empty()) continue;
+        for (int p = 0; p < int(places.size()); ++p)
+            if (!included[p] && (places[p].center.x < 334) == (leg.front().x < 334))
+                included[p] = nearLeg(leg, p, radius);
+    }
+    return included;
+}
+
 vector<int> visibleRecords(const vector<Record>& records, const Filter& f, const vector<int>& stops,
                            const Network& net) {
-    vector<vector<Point>> legs;
-    if (f.along && f.radius > 0) {
-        for (size_t i = 1; i < stops.size(); ++i)
-            legs.push_back(net.route(stops[i - 1], stops[i]));
-    }
+    vector<bool> along;
+    if (f.along) along = net.corridor(stops, f.radius);
     vector<int> result;
     for (int i = 0; i < int(records.size()); ++i) {
         auto& rec = records[i];
@@ -237,18 +251,8 @@ vector<int> visibleRecords(const vector<Record>& records, const Filter& f, const
         if (f.level && f.level != rec.level) continue;
         if (f.zone >= 0 && f.zone != rec.zone) continue;
         if (rec.minutes < f.after || rec.minutes > f.before) continue;
-        if (!f.item.empty() && normalized(rec.item).find(normalized(f.item)) == wstring::npos) continue;
-        if (f.along && find(stops.begin(), stops.end(), rec.place) == stops.end()) {
-            bool match = false;
-            for (auto& leg : legs) {
-                if (!leg.empty() && (places[rec.place].center.x < 334) == (leg.front().x < 334) &&
-                    nearLeg(leg, rec.place, f.radius)) {
-                    match = true;
-                    break;
-                }
-            }
-            if (!match) continue;
-        }
+        if (!f.item.empty() && !textMatches(rec, f.item)) continue;
+        if (f.along && !along.at(rec.place)) continue;
         result.push_back(i);
     }
     stable_sort(result.begin(), result.end(), [&](int a, int b) { return records[a].at() > records[b].at(); });

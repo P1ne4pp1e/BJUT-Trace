@@ -36,12 +36,32 @@ struct Account {
     bool disabled = false;
 };
 
+enum class ClaimState { Pending, Approved, Declined, Cancelled, Done };
+std::wstring claimName(ClaimState state);
+struct Message {
+    int sender = 0, at = 0;
+    std::wstring text;
+};
+struct Claim {
+    int id = 0, target = 0, linked = 0, owner = 0, applicant = 0, updated = 0;
+    std::wstring title, proof, publisher, requester;
+    ClaimState state = ClaimState::Pending;
+    bool ownerOK = false, applicantOK = false;
+    std::vector<Message> messages;
+};
+struct Notice {
+    int id = 0, at = 0, post = 0, claim = 0;
+    bool read = false;
+    std::wstring text;
+};
 struct Snapshot {
     int64_t revision = -1; // 版本相同就不传输列表
     Account me;
     bool initialized = false;
     std::vector<Record> records;
     std::vector<int> favorites;
+    std::vector<Claim> claims;
+    std::vector<Notice> notices;
 };
 
 struct SignUp {
@@ -70,7 +90,22 @@ struct Bookmark {
     bool enable;
 };
 
-using Command = std::variant<SignUp, SignIn, SignOut, ChangeProfile, SavePost, ChangePost, Bookmark>;
+struct Apply {
+    int target, linked;
+    std::wstring proof;
+};
+enum class Decision { Approve, Decline, Cancel, Confirm };
+struct Decide {
+    int claim;
+    Decision action;
+};
+struct Say {
+    int claim;
+    std::wstring message;
+};
+struct ReadNotices {};
+using Command = std::variant<SignUp, SignIn, SignOut, ChangeProfile, SavePost, ChangePost, Bookmark, Apply,
+                             Decide, Say, ReadNotices>;
 
 // 本地与协作端使用同一组操作。账号在连接内保存，调用者不能传入操作者编号。
 class Endpoint {
