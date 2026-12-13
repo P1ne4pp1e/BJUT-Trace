@@ -11,6 +11,7 @@
   <ItemGroup>
     <ClCompile Include="..\src\desktop\map\Scene.cpp"><Filter>shared</Filter></ClCompile>
     <ClCompile Include="core\Accounts.cpp"><Filter>core</Filter></ClCompile>
+    <ClCompile Include="core\Administration.cpp"><Filter>core</Filter></ClCompile>
     <ClCompile Include="core\Claims.cpp"><Filter>core</Filter></ClCompile>
     <ClCompile Include="core\Posts.cpp"><Filter>core</Filter></ClCompile>
     <ClCompile Include="core\Ranking.cpp"><Filter>core</Filter></ClCompile>

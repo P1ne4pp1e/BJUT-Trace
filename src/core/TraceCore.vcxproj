@@ -27,7 +27,9 @@
     <ClCompile Include="domain\Commands.cpp" />
     <ClCompile Include="domain\Matching.cpp" />
     <ClCompile Include="domain\Photo.cpp" />
+    <ClCompile Include="domain\Report.cpp" />
     <ClCompile Include="domain\Time.cpp" />
+    <ClCompile Include="storage\Administration.cpp" />
     <ClCompile Include="storage\Claims.cpp" />
     <ClCompile Include="storage\Database.cpp" />
     <ClCompile Include="storage\Identity.cpp" />
@@ -39,6 +41,7 @@
     <ClInclude Include="domain\Commands.h" />
     <ClInclude Include="domain\Matching.h" />
     <ClInclude Include="domain\Photo.h" />
+    <ClInclude Include="domain\Report.h" />
     <ClInclude Include="storage\Database.h" />
     <ClInclude Include="storage\Session.h" />
   </ItemGroup>

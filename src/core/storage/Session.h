@@ -18,6 +18,12 @@ private:
     std::vector<Record> candidatesFor(const Record& source);
     Record readPost(int id);
     void loadInbox(Snapshot& view);
+    void loadManagement(Snapshot& view);
+    void closeAffected(int post, int account);
+    int execute(const Report& cmd);
+    int execute(const Moderate& cmd);
+    int execute(const SetVisibility& cmd);
+    int execute(const Suspend& cmd);
     void notify(int recipient, const std::wstring& body, int post = 0, int claim = 0);
     void suggest(int id);
     Claim participant(int id);

@@ -81,6 +81,18 @@ Claim Session::participant(int id) {
     require(q.next(), L"申请不存在或无权访问");
     return readClaim(q);
 }
+// 下架或停用时也要把另一方的物品还给对方。只改一个状态会留下无法完成的预约。
+void Session::closeAffected(int post, int account) {
+    vector<Claim> affected;
+    Statement q(db, (string(selectClaim) + R"sql( WHERE c.status IN (0,1)
+        AND (c.target=? OR c.linked=? OR p.owner=? OR c.applicant=?))sql")
+                        .c_str());
+    q.bind(post, post, account, account);
+    while (q.next())
+        affected.push_back(readClaim(q));
+    for (auto& c : affected)
+        cancel(c);
+}
 void Session::setState(int id, PostState state) {
     if (!id) return;
     Statement(db, "UPDATE posts SET status=?,updated=?,version=version+1 WHERE id=?")

@@ -54,6 +54,11 @@ struct Notice {
     bool read = false;
     std::wstring text;
 };
+struct Ticket {
+    int id = 0, post = 0, reporter = 0, at = 0;
+    std::wstring reason, conclusion;
+    bool resolved = false;
+};
 struct Snapshot {
     int64_t revision = -1; // 版本相同就不传输列表
     Account me;
@@ -62,6 +67,8 @@ struct Snapshot {
     std::vector<int> favorites;
     std::vector<Claim> claims;
     std::vector<Notice> notices;
+    std::vector<Account> accounts;
+    std::vector<Ticket> reports;
 };
 
 struct SignUp {
@@ -104,8 +111,26 @@ struct Say {
     std::wstring message;
 };
 struct ReadNotices {};
+struct Report {
+    int post;
+    std::wstring reason;
+};
+struct Moderate {
+    int ticket;
+    bool hide;
+    std::wstring reason;
+};
+struct SetVisibility {
+    int post;
+    bool hide;
+    std::wstring reason;
+};
+struct Suspend {
+    int account;
+    bool disabled;
+};
 using Command = std::variant<SignUp, SignIn, SignOut, ChangeProfile, SavePost, ChangePost, Bookmark, Apply,
-                             Decide, Say, ReadNotices>;
+                             Decide, Say, ReadNotices, Report, Moderate, SetVisibility, Suspend>;
 
 // 本地与协作端使用同一组操作。账号在连接内保存，调用者不能传入操作者编号。
 class Endpoint {

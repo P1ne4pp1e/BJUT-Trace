@@ -5,7 +5,7 @@ namespace trace {
 Session::Session(const filesystem::path& path, bool isLocal) : db(path), local(isLocal) {
     Transaction tx(db);
     auto version = db.number("PRAGMA user_version");
-    if (version > 3) throw UserError(L"数据文件由较新的拾迹版本创建，请先更新程序");
+    if (version > 4) throw UserError(L"数据文件由较新的拾迹版本创建，请先更新程序");
     if (!version) {
         db.exec(R"sql(
             CREATE TABLE meta(id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL);
@@ -61,6 +61,16 @@ Session::Session(const filesystem::path& path, bool isLocal) : db(path), local(i
             PRAGMA user_version=3;
         )sql");
     }
+    if (version < 4) {
+        db.exec(R"sql(
+          CREATE TABLE reports(
+           id INTEGER PRIMARY KEY, post INTEGER NOT NULL REFERENCES posts, reporter INTEGER NOT NULL REFERENCES users,
+           created INTEGER NOT NULL, reason TEXT NOT NULL, conclusion TEXT NOT NULL DEFAULT '', resolved INTEGER NOT NULL DEFAULT 0
+          );
+          CREATE UNIQUE INDEX one_ticket ON reports(post,reporter) WHERE resolved=0;
+          PRAGMA user_version=4;
+        )sql");
+    }
     tx.commit();
 }
 Account Session::current() {
@@ -82,6 +92,7 @@ Snapshot Session::snapshot(int64_t previous) {
         view.revision = revision;
         loadRecords(view);
         if (user) loadInbox(view);
+        if (view.me.admin) loadManagement(view);
         view.initialized = db.number("SELECT EXISTS(SELECT 1 FROM users)") != 0;
     }
     tx.commit();
