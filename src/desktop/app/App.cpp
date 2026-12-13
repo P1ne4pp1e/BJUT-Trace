@@ -23,7 +23,8 @@ ON_EN_CHANGE(701, &Frame::OnText)
 ON_WM_CTLCOLOR()
 END_MESSAGE_MAP()
 
-bool Frame::createWindow(bool testing) {
+bool Frame::createWindow(bool testing, bool software) {
+    forceSoftware = software;
     initWorkspace(testing);
     HICON icon = AfxGetApp()->LoadIcon(1);
     auto cls = AfxRegisterWndClass(CS_HREDRAW | CS_VREDRAW, LoadCursor(nullptr, IDC_ARROW), nullptr, icon);
@@ -50,8 +51,9 @@ int Frame::OnCreate(LPCREATESTRUCT create) {
     if (CFrameWnd::OnCreate(create) == -1) return -1;
     // 单独的隐藏设备窗口承载离屏帧缓冲，避免 OpenGL 与 MFC 子控件争用绘图上下文。
     auto cls = AfxRegisterWndClass(CS_OWNDC);
-    if (!renderHost.CreateEx(0, cls, L"", WS_POPUP, 0, 0, 32, 32, m_hWnd, nullptr)) return -1;
-    scene.open(renderHost.GetSafeHwnd());
+    if (!forceSoftware && !renderHost.CreateEx(0, cls, L"", WS_POPUP, 0, 0, 32, 32, m_hWnd, nullptr))
+        forceSoftware = true;
+    scene.open(renderHost.GetSafeHwnd(), forceSoftware);
     if (!searchBox.Create(WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL | WS_TABSTOP, CRect(0, 0, 1, 1), this, 701))
         return -1;
     whiteBrush.CreateSolidBrush(RGB(255, 255, 255));

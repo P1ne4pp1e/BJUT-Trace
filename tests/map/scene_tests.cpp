@@ -25,7 +25,7 @@ void save(const char* filename, const SceneView& v, const Scene& scene) {
     out.write(reinterpret_cast<const char*>(scene.pixels().data()), info.biSizeImage);
 }
 
-int sceneTests() try {
+int sceneTests(bool forceCpu) try {
     WNDCLASSW wc{};
     wc.style = CS_OWNDC;
     wc.lpfnWndProc = DefWindowProcW;
@@ -35,14 +35,19 @@ int sceneTests() try {
     auto h = CreateWindowW(wc.lpszClassName, L"", WS_POPUP, 0, 0, 1440, 960, nullptr, nullptr, wc.hInstance,
                            nullptr);
     Scene scene;
-    scene.open(h);
-    cout << glGetString(GL_RENDERER) << " / " << glGetString(GL_VERSION) << endl;
+    scene.open(h, forceCpu);
+    if (!scene.ready() || (forceCpu && !scene.software()))
+        throw runtime_error("map unavailable in software mode");
+    if (scene.software())
+        cout << "CPU rasterization" << endl;
+    else
+        cout << glGetString(GL_RENDERER) << " / " << glGetString(GL_VERSION) << endl;
     SceneView v{};
     v.width = 1440;
     v.height = 864;
     v.camera = {{785, 747}, 3, -27, 47, .726};
     scene.render(v, false);
-    save("campus.bmp", v, scene);
+    save(forceCpu ? "software-campus.bmp" : "campus.bmp", v, scene);
     auto start = chrono::steady_clock::now();
     for (int i = 0; i < 20; ++i) {
         v.camera.yaw += 2;
@@ -89,7 +94,7 @@ int sceneTests() try {
     v.indoor = true;
     v.camera = {{50, 85}, 100, -33, 26, 2.85};
     scene.render(v, false);
-    save("layers.bmp", v, scene);
+    save(forceCpu ? "software-layers.bmp" : "layers.bmp", v, scene);
     for (int level : {1, 2, 3, 4}) {
         v.level = level;
         v.camera = {{50, 85}, 0, 0, 90, 4.5};
@@ -104,6 +109,8 @@ int sceneTests() try {
         cout << "PASS  floor " << level << endl;
     }
     scene.close();
+    if (scene.ready() || !scene.pixels().empty() || scene.pick(1, 1))
+        throw runtime_error("scene still active after close");
     DestroyWindow(h);
     return 0;
 } catch (const exception& e) {

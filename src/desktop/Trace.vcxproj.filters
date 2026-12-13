@@ -18,6 +18,7 @@
     <ClCompile Include="app\Run.cpp"><Filter>app</Filter></ClCompile>
     <ClCompile Include="map\Labels.cpp"><Filter>map</Filter></ClCompile>
     <ClCompile Include="map\Scene.cpp"><Filter>map</Filter></ClCompile>
+    <ClCompile Include="map\Software.cpp"><Filter>map</Filter></ClCompile>
     <ClCompile Include="map\Tile.cpp"><Filter>map</Filter></ClCompile>
     <ClCompile Include="ui\Details.cpp"><Filter>ui</Filter></ClCompile>
     <ClCompile Include="ui\Draw.cpp"><Filter>ui</Filter></ClCompile>

@@ -48,6 +48,8 @@ bool Frame::verify(const wstring& folder) {
     };
     CRect client;
     GetClientRect(&client);
+    ensure(scene.ready() && (!forceSoftware || scene.software()),
+           scene.software() ? "CPU map renderer" : "OpenGL map renderer");
     ensure(savedCampus && deviceW == client.Width() && deviceH == client.Height(),
            "initial MFC layout matches client area");
     ensure(verifySheets(), "native sheet controls preserve validation and support cancel");

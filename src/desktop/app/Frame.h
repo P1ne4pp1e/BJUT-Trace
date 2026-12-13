@@ -107,7 +107,7 @@ struct Hit {
 
 class Frame final : public CFrameWnd {
 public:
-    bool createWindow(bool testing = false);
+    bool createWindow(bool testing = false, bool software = false);
     bool verify(const std::wstring& folder);
     void benchmark(const std::wstring& folder);
 
@@ -133,6 +133,7 @@ protected:
 
 private:
     Scene scene;
+    bool forceSoftware = false;
     CWnd renderHost;
     CEdit searchBox;
     CFont editFont;

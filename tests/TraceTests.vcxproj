@@ -28,6 +28,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\src\desktop\map\Scene.cpp" />
+    <ClCompile Include="..\src\desktop\map\Software.cpp" />
     <ClCompile Include="core\Accounts.cpp" />
     <ClCompile Include="core\Administration.cpp" />
     <ClCompile Include="core\Claims.cpp" />

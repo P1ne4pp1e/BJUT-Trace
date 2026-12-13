@@ -42,6 +42,7 @@
     <ClCompile Include="app\Run.cpp" />
     <ClCompile Include="map\Labels.cpp" />
     <ClCompile Include="map\Scene.cpp" />
+    <ClCompile Include="map\Software.cpp" />
     <ClCompile Include="map\Tile.cpp" />
     <ClCompile Include="ui\Details.cpp" />
     <ClCompile Include="ui\Draw.cpp" />

@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <gl/GL.h>
 #include <cstdint>
+#include <array>
 
 namespace trace {
 struct SceneView {
@@ -18,13 +19,14 @@ struct SceneView {
 
 class Scene {
 public:
-    void open(HWND window);
+    void open(HWND window, bool forceSoftware = false);
     void close();
     void render(const SceneView& view, bool fast);
     int pick(int x, int y) const;
     int hoverId(int x, int y) const;
     const std::vector<DWORD>& pixels() const { return image; }
-    bool ready() const { return context != nullptr; }
+    bool ready() const { return context != nullptr || software(); }
+    bool software() const { return !campus.vertices.empty(); }
 
 private:
     struct Vertex {
@@ -35,6 +37,8 @@ private:
     };
     struct Model {
         std::vector<Group> groups;
+        std::vector<Vertex> vertices;
+        void upload();
         GLuint buffer = 0, shadows = 0;
         void load(int resource, bool library);
     };
@@ -44,6 +48,12 @@ private:
         void resize(int width, int height);
         void clear();
     };
+    void openGraphics();
+    void closeGraphics();
+    void renderHardware(const SceneView& view, bool fast);
+    void renderSoftware(const SceneView& view);
+    static std::array<float, 4> tintFor(const SceneView& view, int id);
+    std::vector<float> depth;
     void makeShadowMap(Model& model, bool library);
     void draw(const SceneView& view, bool shadow, bool motion = false);
     std::vector<DWORD> image;

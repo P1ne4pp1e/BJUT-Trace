@@ -103,10 +103,16 @@ public:
     BOOL InitInstance() override {
         CWinApp::InitInstance();
         const bool bench = wcscmp(m_lpCmdLine, L"--benchmark") == 0;
-        const bool testing = bench || wcscmp(m_lpCmdLine, L"--verify") == 0;
-        auto output = filesystem::temp_directory_path() / L"BJUT-Trace-Review";
-        if (testing) filesystem::create_directories(output);
+        const bool verifySoftware = wcscmp(m_lpCmdLine, L"--verify-software") == 0;
+        const bool software = verifySoftware || wcscmp(m_lpCmdLine, L"--software") == 0;
+        const bool testing = bench || verifySoftware || wcscmp(m_lpCmdLine, L"--verify") == 0;
+        filesystem::path output;
         try {
+            if (testing) {
+                output = filesystem::temp_directory_path() /
+                         (verifySoftware ? L"BJUT-Trace-CPU" : L"BJUT-Trace-Review");
+                filesystem::create_directories(output);
+            }
             if (!AfxOleInit()) throw runtime_error("COM initialization failed");
             gd::GdiplusStartupInput in;
             if (gd::GdiplusStartup(&token, &in, nullptr) != gd::Ok) throw runtime_error("GDI+ init failed");
@@ -114,7 +120,7 @@ public:
             InitCommonControlsEx(&controls);
             auto frame = new Frame();
             m_pMainWnd = frame;
-            if (!frame->createWindow(testing)) throw runtime_error("MFC window init failed");
+            if (!frame->createWindow(testing, software)) throw runtime_error("MFC window init failed");
             if (testing) {
                 if (bench)
                     frame->benchmark(output.wstring());
@@ -129,11 +135,12 @@ public:
         } catch (const exception& ex) {
             result = 1;
             if (testing) {
+                if (output.empty()) return FALSE;
                 ofstream file(output / L"checks.txt", ios::app);
                 file << "ERROR  " << ex.what() << endl;
             } else {
                 CString error;
-                error.Format(L"无法启动拾迹，请检查本地数据目录和显卡的 OpenGL 支持。\n%hs", ex.what());
+                error.Format(L"无法启动拾迹，请检查本地数据目录和程序文件。\n%hs", ex.what());
                 AfxMessageBox(error, MB_ICONERROR);
             }
             return FALSE;

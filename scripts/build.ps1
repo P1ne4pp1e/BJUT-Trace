@@ -3,6 +3,7 @@ param(
     [switch]$Rebuild,
     [switch]$Test,
     [switch]$Benchmark,
+    [switch]$Software,
     [string]$MSBuild
 )
 $ErrorActionPreference = 'Stop'
@@ -18,16 +19,22 @@ $target = if ($Rebuild) { 'Rebuild' } else { 'Build' }
 & $MSBuild "$root\BJUT-Trace.slnx" /nologo /m:3 /v:minimal /t:$target /p:Platform=x64 /p:Configuration=$Configuration
 if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
 $bin = Join-Path $root "out\x64\$Configuration"
-if (-not ($Test -or $Benchmark)) { return }
+if (-not ($Test -or $Benchmark -or $Software)) { return }
 $previousTemp = $env:TEMP
 $previousTmp = $env:TMP
 $folder = Join-Path $root "out\checks\$Configuration"
 New-Item -ItemType Directory -Path $folder -Force | Out-Null
-function Invoke-TraceVerification([string]$Mode, [string]$Report) {
+function Invoke-TraceVerification([string]$Mode, [string[]]$Reports, [string]$Directory = 'BJUT-Trace-Review') {
+    $paths = foreach ($report in $Reports) { Join-Path $folder "$Directory\$report" }
+    foreach ($file in $paths) {
+        if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file }
+    }
     $process = Start-Process -FilePath "$bin\BJUT-Trace.exe" -ArgumentList $Mode -WindowStyle Hidden -PassThru -Wait
-    $file = Join-Path $folder "BJUT-Trace-Review\$Report"
-    if (Test-Path -LiteralPath $file) { Get-Content -LiteralPath $file -Encoding UTF8 }
-    if ($process.ExitCode -ne 0 -or !(Test-Path -LiteralPath $file)) { throw "$Mode failed" }
+    foreach ($file in $paths) {
+        if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "$Mode did not produce $file" }
+        Get-Content -LiteralPath $file -Encoding UTF8
+    }
+    if ($process.ExitCode -ne 0) { throw "$Mode failed" }
 }
 Push-Location -LiteralPath $folder
 try {
@@ -36,8 +43,9 @@ try {
     if ($Test) {
         & "$bin\TraceTests.exe"
         if ($LASTEXITCODE -ne 0) { throw 'Core or render test failed' }
-        Invoke-TraceVerification '--verify' 'checks.txt'
+        Invoke-TraceVerification '--verify' @('checks.txt', 'business.txt')
     }
+    if ($Software) { Invoke-TraceVerification '--verify-software' @('checks.txt', 'business.txt') 'BJUT-Trace-CPU' }
     if ($Benchmark) { Invoke-TraceVerification '--benchmark' 'frames.csv' }
 } finally {
     $env:TEMP = $previousTemp

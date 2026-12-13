@@ -9,7 +9,7 @@ void adminTests();
 void collaborationTests();
 void workspaceTests();
 int mapTests();
-int sceneTests();
+int sceneTests(bool forceCpu);
 
 int peerTest(const wchar_t* path);
 int wmain(int argc, wchar_t** argv) try {
@@ -22,7 +22,7 @@ int wmain(int argc, wchar_t** argv) try {
     collaborationTests();
     workspaceTests();
     if (mapTests() != 0) return 1;
-    if (sceneTests() != 0) return 1;
+    if (sceneTests(false) != 0 || sceneTests(true) != 0) return 1;
     std::cout << "All tests passed.\n";
     return 0;
 } catch (const std::exception& ex) {

@@ -211,7 +211,8 @@ private:
 namespace trace {
 void Scene::Model::load(int resource, bool indoor) {
     MeshReader reader(resource);
-    vector<Vertex> vertices;
+    groups.clear();
+    vertices.clear();
     const uint32_t count = reader.read<uint32_t>();
     if (count > 500) throw runtime_error("Invalid group count");
     for (uint32_t i = 0; i < count; ++i) {
@@ -248,7 +249,10 @@ void Scene::Model::load(int resource, bool indoor) {
             }
         }
     }
-    // 场景几何只读。一次上传后让本地临时向量释放，重画时只传相机和图层状态。
+}
+
+void Scene::Model::upload() {
+    // 场景几何只读。一次上传后就能释放内存中的顶点。
     glGenBuffers(1, &buffer);
     glBindBuffer(ArrayBuffer, buffer);
     glBufferData(ArrayBuffer, ptrdiff_t(sizeof(Vertex) * vertices.size()), vertices.data(), StaticDraw);
@@ -280,8 +284,24 @@ void Scene::Target::resize(int width, int height) {
     if (glCheckFramebufferStatus(Frame) != FrameOK) throw runtime_error("Cannot allocate the map buffer");
 }
 
-void Scene::open(HWND window) {
+void Scene::open(HWND window, bool forceSoftware) {
+    close();
     handle = window;
+    // 资源损坏要直接报错，仅针对驱动或显存问题使用软件绘制。
+    campus.load(101, false);
+    library.load(102, true);
+    if (forceSoftware) return;
+    try {
+        openGraphics();
+        vector<Vertex>().swap(campus.vertices);
+        vector<Vertex>().swap(library.vertices);
+    } catch (const runtime_error& e) {
+        OutputDebugStringA(("BJUT-Trace: switching to CPU renderer. "s + e.what() + "\n").c_str());
+        closeGraphics();
+    }
+}
+
+void Scene::openGraphics() {
     dc = GetDC(handle);
     PIXELFORMATDESCRIPTOR pfd{};
     pfd.nSize = sizeof(pfd);
@@ -312,13 +332,22 @@ void Scene::open(HWND window) {
     glDisable(GL_BLEND);
     glEnableClientState(GL_VERTEX_ARRAY);
     glEnableClientState(GL_COLOR_ARRAY);
-    campus.load(101, false);
-    library.load(102, true);
+    campus.upload();
+    library.upload();
     makeShadowMap(campus, false);
     makeShadowMap(library, true);
 }
 
 void Scene::close() {
+    closeGraphics();
+    campus = {};
+    library = {};
+    image.clear();
+    depth.clear();
+    handle = nullptr;
+}
+
+void Scene::closeGraphics() {
     if (context) {
         main.clear();
         resolved.clear();
@@ -331,6 +360,9 @@ void Scene::close() {
         wglDeleteContext(context);
         context = nullptr;
     }
+    program = 0;
+    campus.buffer = library.buffer = campus.shadows = library.shadows = 0;
+    main = resolved = {};
     if (dc) ReleaseDC(handle, dc);
     dc = nullptr;
 }
@@ -358,6 +390,20 @@ void Scene::makeShadowMap(Model& model, bool indoor) {
     glDeleteFramebuffers(1, &fbo);
 }
 
+array<float, 4> Scene::tintFor(const SceneView& view, int id) {
+    if (id && id == view.target + 1) {
+        // 拉近后逐渐让出建筑原色，选中状态仍由深色地名标识。
+        float amount =
+            view.indoor ? .48f : clamp(float(.61 - 190 * view.camera.scale / view.width), .045f, .48f);
+        return {.05f, .63f, .65f, amount};
+    }
+    if (view.heat && id && id <= int(view.totals.size()) && view.totals[id - 1] > 0) {
+        float power = min(1.f, view.totals[id - 1] * .25f);
+        return {1.f, .76f - .44f * power, .20f, .55f + .34f * power};
+    }
+    return {};
+}
+
 void Scene::draw(const SceneView& view, bool shadow, bool motion) {
     const auto& model = view.indoor ? library : campus;
     auto id = [&](const char* name) { return glGetUniformLocation(program, name); };
@@ -375,24 +421,32 @@ void Scene::draw(const SceneView& view, bool shadow, bool motion) {
     glVertexPointer(3, GL_FLOAT, sizeof(Vertex), nullptr);
     glColorPointer(3, GL_FLOAT, sizeof(Vertex), reinterpret_cast<const void*>(offsetof(Vertex, r)));
     auto group = id("group"), tint = id("tint");
-    // 拉近后逐渐让出建筑原色，选中状态仍由深色地名标识。
-    const float accent = view.indoor ? .48f : clamp(float(.61 - 190 * cam.scale / view.width), .045f, .48f);
     for (auto& g : model.groups) {
         if (view.indoor && view.level && view.level != g.level) continue;
         float layer = float(max(0, g.level - 1));
         glUniform4f(group, view.level ? 0.f : layer * float(view.separation), layer, g.id / 255.f, 0);
-        if (g.id && g.id == view.target + 1)
-            glUniform4f(tint, .05f, .63f, .65f, accent);
-        else if (view.heat && g.id && g.id <= int(view.totals.size()) && view.totals[g.id - 1] > 0) {
-            const float power = min(1.f, view.totals[g.id - 1] * .25f);
-            glUniform4f(tint, 1.f, .76f - .44f * power, .20f, .55f + .34f * power);
-        } else
-            glUniform4f(tint, 0, 0, 0, 0);
+        auto c = tintFor(view, g.id);
+        glUniform4f(tint, c[0], c[1], c[2], c[3]);
         glDrawArrays(GL_TRIANGLES, g.first, g.count);
     }
 }
 
 void Scene::render(const SceneView& view, bool fast) {
+    if (!ready() || view.width <= 0 || view.height <= 0) throw runtime_error("Invalid map viewport");
+    if (context) {
+        try {
+            renderHardware(view, fast);
+            return;
+        } catch (const runtime_error& e) {
+            // 某些旧驱动只有到分配大窗口帧缓冲时才会失败，保持相机和选中状态。
+            OutputDebugStringA(("BJUT-Trace: drawing on CPU. "s + e.what() + "\n").c_str());
+            open(handle, true);
+        }
+    }
+    renderSoftware(view);
+}
+
+void Scene::renderHardware(const SceneView& view, bool fast) {
     ratio = fast || int64_t(view.width) * view.height > 3300000 ? 1 : 2;
     if (!fast) main.resize(view.width * ratio, view.height * ratio);
     resolved.resize(view.width, view.height);
