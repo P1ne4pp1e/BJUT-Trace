@@ -1,4 +1,5 @@
 #include "Test.h"
+#include <numeric>
 #include "domain/Matching.h"
 #include <algorithm>
 
@@ -53,6 +54,16 @@ void rankingTests() {
     auto result = rankMatches(lost, {far, another, old, same, good, wrong, lost, ended}, net);
     expect(result.size() == 3, "exclude invalid chronology, incompatible objects, own and finished posts");
     expect(result[0].id == 2 && result[0].score >= 90, "synonyms and location identify a cross-midnight match");
+    for (const auto& item : result)
+        expect(accumulate(item.points.begin(), item.points.end(), 0) == item.score,
+               "all six components add up to displayed score");
+    expect(result[0].points == array<int, 6>{18, 25, 10, 9, 23, 15}, "full match shows all six contributions");
+    Record conflicting = good;
+    conflicting.color = L"黑色";
+    conflicting.brand = L"华为";
+    auto scored = rankMatches(lost, {conflicting}, net).at(0);
+    expect(scored.points[2] == -9 && scored.points[3] == -10 && scored.score == 62,
+           "color and brand conflicts deduct displayed points");
     expect(result[0].reasons.size() >= 4, "ranked results explain their evidence");
     expect(result[1].id == 4 && result[1].score < result[0].score,
            "same building lower score on different floor");

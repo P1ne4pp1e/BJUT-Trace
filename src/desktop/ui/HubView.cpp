@@ -253,8 +253,11 @@ void Frame::hubMatches(Draw& d, Box b) {
             tx += tw + 7;
         }
         hot(item, Action::Follow, p->id);
-        button(d, {right - 117, mid - 19, 112, 38}, Action::Follow, p->id, L"核对线索", Pine, Paper, 13.6, true,
+        button(d, {right - 117, mid - 34, 112, 36}, Action::Follow, p->id, L"核对线索", Pine, Paper, 13.6, true,
                Icon::Arrow);
+        button(d, {right - 117, mid + 7, 112, 30}, Action::Score, p->id, L"评分明细", Mist, Pine, 13, true,
+               Icon::Bars);
+        hot({x + 8, mid - 33, 68, 66}, Action::Score, p->id);
         d.rect({x, y + line - 5, w, 1}, Border);
     }
 }

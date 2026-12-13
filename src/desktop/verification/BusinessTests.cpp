@@ -50,7 +50,18 @@ void Frame::verifyBusiness(const wstring& folder) {
     draw(L"posts");
     click(Action::Hub, int(Hub::Matches));
     check(sourceId == mine && suggestions.front().id == found, "match ranking from my published route");
+    check(suggestions.front().points == array<int, 6>{18, 25, 10, 0, 21, 15} && suggestions.front().score == 89,
+          "explain the 89-point library recommendation with its private route");
     draw(L"recommendations");
+    layout(1060, 672, 1.);
+    draw(L"compact_match");
+    script = [&](Sheet& box) {
+        box.capture((root / L"score.png").wstring());
+        box.press(IDOK);
+    };
+    click(Action::Score, found);
+    check(hub == Hub::Matches && sourceId == mine, "compact score detail returns to the original match");
+    layout(1520, 920, 1.);
     click(Action::Follow, found);
     check(detail >= 0 && previewId == found && linkedId == mine,
           "photo and match linkage reach the correct record");

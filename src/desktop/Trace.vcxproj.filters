@@ -25,6 +25,7 @@
     <ClCompile Include="ui\ExchangeView.cpp"><Filter>ui</Filter></ClCompile>
     <ClCompile Include="ui\HubView.cpp"><Filter>ui</Filter></ClCompile>
     <ClCompile Include="ui\Interface.cpp"><Filter>ui</Filter></ClCompile>
+    <ClCompile Include="ui\Score.cpp"><Filter>ui</Filter></ClCompile>
     <ClCompile Include="ui\Sheet.cpp"><Filter>ui</Filter></ClCompile>
     <ClCompile Include="ui\Surface.cpp"><Filter>ui</Filter></ClCompile>
     <ClCompile Include="ui\Upscale.cpp"><Filter>ui</Filter></ClCompile>

@@ -181,36 +181,37 @@ vector<Match> rankMatches(const Record& source, const vector<Record>& records, c
         bool category = p.category == source.category;
         if (!category && (title < 25 || (p.category != L"其他" && source.category != L"其他"))) continue;
         Match m{p.id, 0, {}};
-        auto evidence = [&](int points, const wstring& label) {
+        auto evidence = [&](int field, int points, const wstring& label) {
+            m.points[field] = points;
             m.score += points;
             if (!label.empty()) m.reasons.push_back(label);
         };
         // 权重总和为 100。未填写的属性不加分；数值只用于排序，不是概率。
-        if (category) evidence(18, title ? L"" : L"分类相同");
-        if (title) evidence(title, title == 25 ? L"物品相符" : L"名称相近");
+        if (category) evidence(0, matchWeights[0], title ? L"" : L"分类相同");
+        if (title) evidence(1, title, title == 25 ? L"物品相符" : L"名称相近");
         if (!from.color.empty() && !to.color.empty()) {
             if (from.color == to.color)
-                evidence(10, L"颜色相符");
+                evidence(2, matchWeights[2], L"颜色相符");
             else
-                evidence(-9, L"颜色不同");
+                evidence(2, -9, L"颜色不同");
         }
         if (!from.brand.empty() && !to.brand.empty()) {
             if (related(from.brand, to.brand) || (from.brandTag >= 0 && from.brandTag == to.brandTag))
-                evidence(9, L"品牌相符");
+                evidence(3, matchWeights[3], L"品牌相符");
             else
-                evidence(-10, L"品牌不同");
+                evidence(3, -10, L"品牌不同");
         }
         wstring place;
         const int location = locationPoints(source, p, net, costs, corridor, place);
-        evidence(location, place);
+        evidence(4, location, place);
         if (gap < 0)
-            evidence(3, L"需核对时间");
+            evidence(5, 3, L"需核对时间");
         else if (gap <= 120)
-            evidence(15, L"相差两小时内");
+            evidence(5, matchWeights[5], L"相差两小时内");
         else if (gap <= 1440)
-            evidence(12, L"相差一天内");
+            evidence(5, 12, L"相差一天内");
         else
-            evidence(gap <= 4320 ? 8 : gap <= 10080 ? 5 : 2, L"");
+            evidence(5, gap <= 4320 ? 8 : gap <= 10080 ? 5 : 2, L"");
         if (m.score >= 45) result.push_back(std::move(m));
     }
     size_t count = min(limit, result.size());

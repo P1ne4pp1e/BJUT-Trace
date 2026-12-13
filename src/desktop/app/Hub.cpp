@@ -100,6 +100,7 @@ void Frame::hubCommand(Action what, int arg) {
     case Action::Refresh: synchronize(true); break;
     case Action::Hub: openHub(Hub(arg)); break;
     case Action::OpenPost: openPost(arg); break;
+    case Action::Score: showScore(arg); break;
     case Action::Follow: openPost(arg, sourceId); break;
     case Action::Favorite: {
         if (!authorize()) break;

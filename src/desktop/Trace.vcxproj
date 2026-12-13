@@ -49,6 +49,7 @@
     <ClCompile Include="ui\ExchangeView.cpp" />
     <ClCompile Include="ui\HubView.cpp" />
     <ClCompile Include="ui\Interface.cpp" />
+    <ClCompile Include="ui\Score.cpp" />
     <ClCompile Include="ui\Sheet.cpp" />
     <ClCompile Include="ui\Surface.cpp" />
     <ClCompile Include="ui\Upscale.cpp" />

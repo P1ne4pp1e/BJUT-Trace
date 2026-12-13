@@ -56,6 +56,7 @@ enum class Action {
     Source,
     Suggest,
     Follow,
+    Score,
     ViewRoute,
     ClaimFilter,
     OpenClaim,
@@ -197,6 +198,7 @@ private:
     void photoDetails();
     void showText(const std::wstring& title, const std::wstring& text);
     void refreshPhoto();
+    void showScore(int id);
     void startApplication(int id, int linked);
     void reportPost(int id);
     void openPost(int id, int source = 0);
