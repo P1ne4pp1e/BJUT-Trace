@@ -322,8 +322,11 @@ void Frame::locate(int index) {
     redraw();
 }
 
-void Frame::displayRecord(int index) {
+void Frame::displayRecord(int index, Hub origin, int source) {
     if (index < 0 || index >= int(records.size())) return;
+    // 只有从匹配页打开的候选，才可在申请表里预选对应的寻物或招领。
+    previousHub = origin;
+    linkedId = source;
     detail = index;
     refreshPhoto();
     if (!indoor && mode != Mode::Route) locate(records[index].place);
@@ -391,16 +394,16 @@ void Frame::dispatch(Action what, int arg) {
     case Action::Route: changeMode(Mode::Route); break;
     case Action::Heat: changeMode(Mode::Heat); break;
     case Action::ClearSearch: clearSearch(); break;
-    case Action::Result: {
-        if (arg < 0 && detail >= 0) {
-            auto r = records.at(detail);
+    case Action::ShowZone:
+        if (detail >= 0) {
+            // 此处只切换底图，右侧继续核对同一件物品和申请信息。
+            const int current = detail;
+            const auto& r = records.at(current);
             openLibrary(r.level, r.zone);
-            if (r.level > 0 && r.level <= 4) {
-                flat = true;
-                resetView();
-            }
-            break;
+            displayRecord(current, previousHub, linkedId);
         }
+        break;
+    case Action::Result: {
         Result result = matches.at(arg);
         clearSearch();
         if (adding)

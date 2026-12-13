@@ -4,7 +4,12 @@ using namespace std;
 namespace trace {
 bool Frame::verifyMarker() {
     auto before = records.size();
-    script = [](Sheet& d) { d.press(IDCANCEL); };
+    const int opened = nowMinutes();
+    script = [opened](Sheet& d) {
+        int stamp = parseDay(d.value(307)) * 1440 + readTime(d.value(302));
+        require(stamp >= opened && stamp <= nowMinutes(), L"表单预填日期和时间不一致");
+        d.press(IDCANCEL);
+    };
     action(Action::Place, placeIndex("t1"));
     if (records.size() != before || !adding) return false;
     script = [&](Sheet& d) {

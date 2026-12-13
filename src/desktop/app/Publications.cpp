@@ -33,8 +33,9 @@ void Frame::placeRecord(Location location) {
     Record draft;
     static_cast<Location&>(draft) = location;
     draft.kind = mode == Mode::Route ? 2 : 1;
-    draft.day = nowMinutes() / 1440;
-    draft.minutes = nowMinutes() % 1440;
+    const auto now = nowMinutes();
+    draft.day = now / 1440;
+    draft.minutes = now % 1440;
     editPost(draft);
 }
 void Frame::editPost(Record draft) {

@@ -36,7 +36,7 @@ void Frame::detailPanel(Draw& d, double y) {
         d.text(text, {x + 30, y, w - (browse ? 52 : 30), 26}, 13.5, browse ? Teal : Body, browse);
         if (browse) {
             d.icon(Icon::Arrow, {x + w - 8, y + 13}, Teal, 14);
-            hot({x, y, w, 26}, Action::Result, -1);
+            hot({x, y, w, 26}, Action::ShowZone);
         }
         y += compact ? 27 : 33;
     };

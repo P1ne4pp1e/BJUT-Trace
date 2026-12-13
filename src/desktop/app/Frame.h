@@ -34,6 +34,7 @@ enum class Action {
     Add,
     ClearSearch,
     Result,
+    ShowZone,
     Record,
     PostStatus,
     Account,
@@ -257,7 +258,7 @@ private:
     void openLibrary(int floor = 0, int zone = -1);
     void backToMap();
     void locate(int index);
-    void displayRecord(int index);
+    void displayRecord(int index, Hub origin = Hub::Campus, int source = 0);
     void refreshPath();
     void demoPath();
     void addStop(int p);

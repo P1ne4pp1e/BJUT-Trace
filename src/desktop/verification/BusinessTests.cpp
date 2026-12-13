@@ -78,6 +78,22 @@ void Frame::verifyBusiness(const wstring& folder) {
     resetView();
     click(Action::Favorite, found);
     check(data.favorites.size() == 1, "save favorite through the sidebar");
+    click(Action::ShowZone);
+    check(indoor && flat && selected.zone == zoneIndex("social4") && detail == indexOf(found) &&
+              previewId == found && linkedId == mine,
+          "looking up the library zone keeps the matched post, photo and claim link");
+    draw(L"matched_zone");
+    click(Action::DetailBack);
+    check(hub == Hub::Matches && sourceId == mine, "return from the zone to the original recommendations");
+    click(Action::Follow, found);
+    searchBox.SetWindowText(L"银灰色校园卡套");
+    click(Action::Result, 0);
+    check(detail >= 0 && records[detail].item == L"银灰色校园卡套" && !linkedId && previousHub == Hub::Campus,
+          "a different search result never inherits the previous match");
+    click(Action::Account);
+    click(Action::Hub, int(Hub::Matches));
+    click(Action::Follow, found);
+    click(Action::ShowZone);
     script = [&](Sheet& box) {
         box.set(410, L"短");
         box.press(IDOK);

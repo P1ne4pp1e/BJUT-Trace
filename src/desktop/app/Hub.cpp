@@ -47,10 +47,8 @@ void Frame::openPost(int id, int source) {
     Hub from = hub;
     int fromPage = hubPage;
     changeMode(Mode::Browse);
-    previousHub = from;
     savedPage = fromPage;
-    linkedId = source;
-    displayRecord(index);
+    displayRecord(index, from, source);
 }
 void Frame::updateHub() {
     if (hub == Hub::Campus) return;
