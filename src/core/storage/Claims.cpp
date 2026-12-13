@@ -115,9 +115,7 @@ void Session::releasePending(int post, int except, ClaimState reason) {
 }
 int Session::execute(const Apply& cmd) {
     auto p = readPost(cmd.target);
-    require(p.owner != user && p.state == PostState::Open, L"只能申请他人进行中的线索");
-    require(!Statement(db, "SELECT 1 FROM users WHERE id=? AND disabled=1").bind(p.owner).next(),
-            L"对方账号已停用");
+    require(p.owner != user && p.isPublic(), L"只能申请他人公开的进行中线索");
     auto proof = checked(cmd.proof, 4, 300, L"请提供 4 至 300 字的核验说明");
     if (cmd.linked) {
         auto mine = readPost(cmd.linked);

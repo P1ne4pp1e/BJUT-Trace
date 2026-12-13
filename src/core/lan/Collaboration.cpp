@@ -38,6 +38,8 @@ public:
         BOOL yes = TRUE;
         require(setsockopt(handle, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char*>(&yes),
                            sizeof(yes)) == 0 &&
+                    setsockopt(handle, SOL_SOCKET, SO_KEEPALIVE, reinterpret_cast<const char*>(&yes),
+                               sizeof(yes)) == 0 &&
                     setsockopt(handle, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<const char*>(&timeout),
                                sizeof(timeout)) == 0 &&
                     setsockopt(handle, SOL_SOCKET, SO_SNDTIMEO, reinterpret_cast<const char*>(&timeout),
@@ -232,7 +234,7 @@ private:
         success(true, wire::version);
         pipe->sendPacket(success.data);
         for (;;) {
-            auto request = pipe->receivePacket();
+            auto request = pipe->receivePacket(true);
             wire::Writer reply;
             try {
                 reply = perform(user, request);

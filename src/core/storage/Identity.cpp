@@ -70,7 +70,7 @@ int Session::execute(const ChangeProfile& cmd) {
         q.bind(user);
         require(q.next() && matches(cmd.currentPassword, q.blob(0), q.blob(1)), L"当前密码不正确");
         auto salt = saltBytes();
-        Statement(db, "UPDATE users SET salt=?,digest=? WHERE id=?")
+        Statement(db, "UPDATE users SET salt=?,digest=?,login_version=login_version+1 WHERE id=?")
             .bind(salt, hashPassword(cmd.newPassword, salt), user)
             .run();
     }

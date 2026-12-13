@@ -6,6 +6,7 @@
 #include <fstream>
 #include <chrono>
 #include <random>
+#include <thread>
 using namespace trace;
 using namespace std;
 
@@ -57,6 +58,18 @@ static Bytes largeImage() {
     for (size_t i = 54; i < bmp.size(); ++i)
         bmp[i] = uint8_t(generator());
     return bmp;
+}
+
+// 单独运行。覆盖用户最小化窗口或写长核验说明，超过旧的 90 秒空闲上限。
+void longIdleTest() {
+    TempDatabase file;
+    Session host(file.path);
+    host.submit(SignUp{L"local", L"主机", L"Strong101"});
+    auto server = shareDatabase(file.path, L"127.0.0.1", 0);
+    auto client = connectHost(server->address(), server->invitation());
+    int id = client->submit(SignUp{L"visitor", L"失主", L"Student00"});
+    std::this_thread::sleep_for(std::chrono::seconds(95));
+    expect(client->snapshot().me.id == id, "approved peer remains connected during a long edit");
 }
 
 void collaborationTests() {

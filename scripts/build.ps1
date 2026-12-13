@@ -4,6 +4,7 @@ param(
     [switch]$Test,
     [switch]$Benchmark,
     [switch]$Software,
+    [switch]$LongIdle,
     [string]$MSBuild
 )
 $ErrorActionPreference = 'Stop'
@@ -19,7 +20,7 @@ $target = if ($Rebuild) { 'Rebuild' } else { 'Build' }
 & $MSBuild "$root\BJUT-Trace.slnx" /nologo /m:3 /v:minimal /t:$target /p:Platform=x64 /p:Configuration=$Configuration
 if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
 $bin = Join-Path $root "out\x64\$Configuration"
-if (-not ($Test -or $Benchmark -or $Software)) { return }
+if (-not ($Test -or $Benchmark -or $Software -or $LongIdle)) { return }
 $previousTemp = $env:TEMP
 $previousTmp = $env:TMP
 $folder = Join-Path $root "out\checks\$Configuration"
@@ -44,6 +45,10 @@ try {
         & "$bin\TraceTests.exe"
         if ($LASTEXITCODE -ne 0) { throw 'Core or render test failed' }
         Invoke-TraceVerification '--verify' @('checks.txt', 'business.txt')
+    }
+    if ($LongIdle) {
+        & "$bin\TraceTests.exe" --long-idle
+        if ($LASTEXITCODE -ne 0) { throw 'LAN idle check failed' }
     }
     if ($Software) { Invoke-TraceVerification '--verify-software' @('checks.txt', 'business.txt') 'BJUT-Trace-CPU' }
     if ($Benchmark) { Invoke-TraceVerification '--benchmark' 'frames.csv' }

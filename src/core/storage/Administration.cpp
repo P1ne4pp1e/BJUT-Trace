@@ -15,7 +15,7 @@ void Session::loadManagement(Snapshot& view) {
 
 int Session::execute(const Report& cmd) {
     auto p = readPost(cmd.post);
-    require(p.owner != user && p.state == PostState::Open, L"请选择其他人公开的线索");
+    require(p.owner != user && p.isPublic(), L"请选择其他人公开的线索");
     require(!Statement(db, "SELECT 1 FROM reports WHERE post=? AND reporter=? AND resolved=0")
                  .bind(cmd.post, user)
                  .next(),
@@ -66,7 +66,9 @@ int Session::execute(const Suspend& cmd) {
     require(q.next() && !q.integer(0), L"账号不存在或为管理员");
     require((q.integer(1) != 0) != cmd.disabled, L"账号状态已变化，请刷新");
     if (cmd.disabled) closeAffected(0, cmd.account);
-    Statement(db, "UPDATE users SET disabled=? WHERE id=?").bind(int(cmd.disabled), cmd.account).run();
+    Statement(db, "UPDATE users SET disabled=?,login_version=login_version+1 WHERE id=?")
+        .bind(int(cmd.disabled), cmd.account)
+        .run();
     return cmd.account;
 }
 } // namespace trace

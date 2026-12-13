@@ -13,6 +13,7 @@ private:
     Database db;
     bool local;
     int user = 0;
+    int64_t loginVersion = 0;
     Account current();
     void loadRecords(Snapshot& view);
     std::vector<Record> candidatesFor(const Record& source);

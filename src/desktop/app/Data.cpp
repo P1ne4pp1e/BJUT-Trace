@@ -64,6 +64,7 @@ void Frame::clearContext() {
 // 界面索引随排序变化。刷新前记住稳定的线索编号，防止选中同名的其他记录。
 void Frame::install(Snapshot view, bool reset) {
     if (view.revision < 0) return;
+    if (workspace->mode() == ModeOfUse::Hosting && !view.me.admin) workspace->stopSharing();
     ++generation;
     int selectedId = detail >= 0 ? records.at(detail).id : 0;
     int version = detail >= 0 ? records.at(detail).version : 0;

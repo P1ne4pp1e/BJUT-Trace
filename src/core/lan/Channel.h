@@ -14,7 +14,7 @@ std::shared_ptr<Credentials> serverKeys();
 struct Channel {
     virtual ~Channel() = default;
     virtual void sendPacket(const Bytes& data) = 0;
-    virtual Bytes receivePacket() = 0;
+    virtual Bytes receivePacket(bool allowIdle = false) = 0;
 };
 std::unique_ptr<Channel> acceptChannel(uintptr_t socket, const std::shared_ptr<Credentials>& keys,
                                        std::stop_token stop);

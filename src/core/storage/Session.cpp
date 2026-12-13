@@ -5,7 +5,7 @@ namespace trace {
 Session::Session(const filesystem::path& path, bool isLocal) : db(path), local(isLocal) {
     Transaction tx(db);
     auto version = db.number("PRAGMA user_version");
-    if (version > 4) throw UserError(L"数据文件由较新的拾迹版本创建，请先更新程序");
+    if (version > 5) throw UserError(L"数据文件由较新的拾迹版本创建，请先更新程序");
     if (!version) {
         db.exec(R"sql(
             CREATE TABLE meta(id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL);
@@ -71,15 +71,21 @@ Session::Session(const filesystem::path& path, bool isLocal) : db(path), local(i
           PRAGMA user_version=4;
         )sql");
     }
+    if (version < 5) {
+        // 旧客户端即使在停用和恢复之间没有刷新，也必须重新登录。
+        db.exec(
+            "ALTER TABLE users ADD COLUMN login_version INTEGER NOT NULL DEFAULT 0; PRAGMA user_version=5;");
+    }
     tx.commit();
 }
 Account Session::current() {
     if (!user) return {};
-    Statement q(db, "SELECT id,login,name,admin,disabled FROM users WHERE id=?");
+    Statement q(db, "SELECT id,login,name,admin,disabled,login_version FROM users WHERE id=?");
     q.bind(user);
-    if (!q.next() || q.integer(4)) {
+    bool inactive = !q.next() || q.integer(4);
+    if (inactive || q.large(5) != loginVersion) {
         user = 0;
-        throw UserError(L"此账号已停用，请重新登录");
+        throw UserError(inactive ? L"此账号已停用，请重新登录" : L"账号状态或密码已变化，请重新登录");
     }
     return {q.integer(0), q.text(1), q.text(2), q.integer(3) != 0, false};
 }
@@ -109,8 +115,17 @@ int Session::submit(const Command& command) {
         require(current().id != 0, L"请先登录");
     int result = visit([this](const auto& request) { return execute(request); }, command);
     if (write) db.exec("UPDATE meta SET revision=revision+1 WHERE id=1");
+    // 在同一事务中取回版本，其他终端修改密码后不会沿用旧登录。
+    int64_t nextVersion = loginVersion;
+    if (login || holds_alternative<ChangeProfile>(command)) {
+        Statement q(db, "SELECT login_version FROM users WHERE id=?");
+        q.bind(result);
+        require(q.next(), L"账号不存在");
+        nextVersion = q.large(0);
+    }
     tx.commit();
     if (login || logout) user = result;
+    loginVersion = logout ? 0 : nextVersion;
     return result;
 }
 } // namespace trace

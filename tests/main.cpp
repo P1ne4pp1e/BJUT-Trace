@@ -7,6 +7,7 @@ void rankingTests();
 void claimTests();
 void adminTests();
 void collaborationTests();
+void longIdleTest();
 void workspaceTests();
 int mapTests();
 int sceneTests(bool forceCpu);
@@ -14,6 +15,10 @@ int sceneTests(bool forceCpu);
 int peerTest(const wchar_t* path);
 int wmain(int argc, wchar_t** argv) try {
     if (argc == 3 && std::wstring(argv[1]) == L"--peer") return peerTest(argv[2]);
+    if (argc == 2 && std::wstring(argv[1]) == L"--long-idle") {
+        longIdleTest();
+        return 0;
+    }
     accountTests();
     postTests();
     rankingTests();

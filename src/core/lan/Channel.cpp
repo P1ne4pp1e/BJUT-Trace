@@ -155,7 +155,6 @@ public:
                     require(remote && fingerprint(remote) == expected, L"邀请信息与当前主机不匹配");
                 }
                 tlsCheck(QueryContextAttributesW(&ctx, SECPKG_ATTR_STREAM_SIZES, &sizes), "stream sizes");
-                waitSeconds = 90;
                 return;
             }
             first = false;
@@ -185,11 +184,11 @@ public:
             position += length;
         }
     }
-    Bytes receivePacket() override {
+    Bytes receivePacket(bool allowIdle) override {
         Bytes result;
         size_t length = 0;
         do {
-            if (buffer.empty()) receiveMore();
+            if (buffer.empty()) receiveMore(allowIdle && result.empty());
             SecBuffer parts[4] = {{ULONG(buffer.size()), SECBUFFER_DATA, buffer.data()}, {}, {}, {}};
             SecBufferDesc message{SECBUFFER_VERSION, 4, parts};
             auto status = DecryptMessage(&ctx, &message, 0, nullptr);
@@ -222,7 +221,6 @@ public:
 private:
     SOCKET socket;
     stop_token stop;
-    int waitSeconds = 10;
     CtxtHandle ctx{};
     SecPkgContext_StreamSizes sizes{};
     shared_ptr<Keys> keys;
@@ -235,12 +233,13 @@ private:
             size -= n;
         }
     }
-    void receiveMore() {
+    void receiveMore(bool idle = false) {
         // Windows 上 shutdown 不一定会唤醒已有的阻塞 recv。先短等待，以便立即响应关闭共享。
         if (stop.stop_possible()) {
-            auto until = chrono::steady_clock::now() + chrono::seconds(waitSeconds);
+            auto until = chrono::steady_clock::now() + chrono::seconds(10);
             for (;;) {
-                if (stop.stop_requested() || chrono::steady_clock::now() >= until)
+                // 认证通过后允许对方一直停留在编辑界面。握手和传输到一半的报文仍需按时完成。
+                if (stop.stop_requested() || (!idle && chrono::steady_clock::now() >= until))
                     throw runtime_error("session ended");
                 fd_set read{};
                 FD_SET(socket, &read);

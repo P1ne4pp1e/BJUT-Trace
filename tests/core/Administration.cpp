@@ -43,15 +43,24 @@ void adminTests() {
     expect(csv.find("writer") == std::string::npos && csv.find(utf8(L"印了字")) == std::string::npos,
            "export omits account and free text");
     rejected([&] { writer.submit(Suspend{author, true}); }, "member cannot manage accounts");
+    Session previous(data.path);
+    previous.submit(SignIn{L"writer", L"password1"});
     manager.submit(Suspend{author, true});
     rejected([&] { writer.submit(SavePost{p}); }, "disabled session cannot write");
     expect(guest.snapshot().records.empty(), "suspension hides offers");
     expect(exportCsv(manager.snapshot().records).find(utf8(p.item)) == std::string::npos,
            "suspended author is excluded from CSV");
+    rejected([&] { reporter.submit(Bookmark{id, true}); }, "disabled publisher cannot receive a new bookmark");
+    rejected([&] { reporter.submit(Report{id, L"已停用的线索"}); }, "disabled publisher is no longer public");
     manager.submit(Suspend{author, false});
+    rejected([&] { previous.snapshot(); }, "suspension remains effective on an idle client after restoration");
+    expect(!previous.snapshot().me.id, "idle client returns to guest after suspension");
     writer.submit(SignIn{L"writer", L"password1"});
     expect(guest.snapshot().records.size() == 1, "restore reactivates former open posts");
+    previous.submit(SignIn{L"writer", L"password1"});
     writer.submit(ChangeProfile{L"新昵称", L"password1", L"newpass111"});
+    rejected([&] { previous.snapshot(); }, "changing password signs out other devices");
+    expect(writer.snapshot().me.id == author, "device changing its own password stays connected");
     writer.submit(SignOut{});
     rejected([&] { writer.submit(SignIn{L"writer", L"password1"}); }, "old password obsolete");
     writer.submit(SignIn{L"writer", L"newpass111"});

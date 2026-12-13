@@ -189,7 +189,7 @@ int Session::execute(const ChangePost& cmd) {
 int Session::execute(const Bookmark& cmd) {
     if (cmd.enable) {
         auto p = readPost(cmd.id);
-        require(p.state == PostState::Open, L"该线索已结束");
+        require(p.isPublic(), L"该线索已结束或暂停公开");
         Statement(db, "INSERT OR IGNORE INTO favorites(user,post) VALUES(?,?)").bind(user, cmd.id).run();
     } else
         Statement(db, "DELETE FROM favorites WHERE user=? AND post=?").bind(user, cmd.id).run();
