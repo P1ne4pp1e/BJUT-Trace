@@ -13,6 +13,9 @@ namespace trace {
 // 排除预热、磁盘和显示器刷新等待。保留样本，方便检查偶发掉帧。
 void Frame::benchmark(const wstring& folder) {
     snapshot = true;
+    records = sampleRecords();
+    for (auto& p : records)
+        p.day = today() - 1;
     ofstream report(filesystem::path(folder) / "frames.csv");
     ofstream raw(filesystem::path(folder) / "samples.csv");
     if (!report || !raw) throw runtime_error("cannot write timings");

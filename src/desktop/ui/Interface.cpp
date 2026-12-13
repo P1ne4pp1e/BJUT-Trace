@@ -1,5 +1,6 @@
 #include "Frame.h"
 #include <numeric>
+#include "Sheet.h"
 
 using namespace std;
 namespace trace {
@@ -42,20 +43,29 @@ void Frame::header(Draw& d) {
     d.text(L"北京工业大学", {157, 10, 115, 27}, 15, Deep, true);
     d.text(L"平乐园校区", {157, 34, 110, 24}, 12.5, Muted);
     hot({15, 9, 242, 51}, Action::Browse);
-    double start = width * .5 - 186;
+    double start = std::clamp(width * .5 - 206, 264., width - 728);
     auto tab = [&](int i, Mode id, Action cmd, Icon icon, const wstring& title) {
         Box b{start + 124 * i, 14, 116, 42};
-        bool active = mode == id;
+        bool active = mode == id && hub == Hub::Campus;
         button(d, b, cmd, 0, title, active ? Mint : 0, active ? Pine : Body, 15, active, icon);
     };
     tab(0, Mode::Browse, Action::Browse, Icon::Map, L"校园地图");
     tab(1, Mode::Route, Action::Route, Icon::Route, L"沿途寻物");
     tab(2, Mode::Heat, Action::Heat, Icon::Bars, L"线索分布");
-    d.disk({width - 257, 35}, 3.2, 0xFFD98A42);
-    d.text(L"示例数据", {width - 245, 15, 62, 40}, 13, Muted);
-    button(d, {width - 174, 18, 30, 33}, Action::Hint, 0, L"?", Mist, Body, 15, true);
-    button(d, {width - 130, 15, 110, 41}, adding ? Action::PinCancel : Action::Add, 0,
-           adding ? L"取消标记" : L"标记线索", Pine, Paper, 14, true, adding ? Icon::Cross : Icon::Plus);
+    auto use = workspace->mode();
+    bool practice = use == ModeOfUse::Practice;
+    auto badge = practice                    ? L"体验中"
+                 : use == ModeOfUse::Local   ? L"本机"
+                 : use == ModeOfUse::Hosting ? L"共享中"
+                                             : L"已连接";
+    button(d, {width - 355, 17, 38, 36}, Action::Hint, 0, L"?", 0, Body, 16, true);
+    button(d, {width - 314, 17, 79, 36}, Action::Connect, 0, badge, practice ? Peach : Mist,
+           practice ? Orange : Pine, 13, true, Icon::Down);
+    button(d, {width - 227, 17, 83, 36}, Action::Account, 0, data.me.id ? L"我的" : L"登录",
+           hub != Hub::Campus ? Mint : 0, Pine, 14, true, Icon::Account);
+    if (unread > 0) d.disk({width - 151, 21}, 4.7, Orange, Paper, 1.1);
+    button(d, {width - 133, 15, 114, 41}, adding ? Action::PinCancel : Action::Add, 0,
+           adding ? L"取消发布" : L"发布线索", Pine, Paper, 14, true, adding ? Icon::Cross : Icon::Plus);
 }
 
 void Frame::routePanel(Draw& d, double& y) {
@@ -98,6 +108,15 @@ void Frame::sidebar(Draw& d) {
         button(d, {x + w - 59, y + 1, 59, 30}, Action::ClearSearch, 0, L"关闭", Mist, Body, 13);
         d.text(L"共 " + to_wstring(matches.size()) + L" 项", {x, y + 37, w, 24}, 13, Muted);
         listPanel(d, y + 75, height - 14);
+        return;
+    }
+    if (adding) {
+        d.text(L"选择发生地点", {x, y, w, 36}, 21, Deep, true);
+        d.text(L"点选建筑、地图标签或搜索地点。", {x, y + 51, w, 25}, 14, Body);
+        d.text(L"楼层和馆内分区可在下一步补充。", {x, y + 80, w, 25}, 14, Body);
+        button(d, {x, y + 131, w, 42}, Action::PublishForm, 0, L"直接填写表单", Mint, Pine, 14, true,
+               Icon::Plus);
+        button(d, {x, y + 184, w, 39}, Action::PinCancel, 0, L"取消", Mist, Body);
         return;
     }
     if (detail >= 0) {
@@ -183,10 +202,11 @@ void Frame::sidebar(Draw& d) {
                array<wstring, 3>{L"全天", L"上午", L"下午"}[t], t == period ? Mint : 0,
                t == period ? Pine : Muted, 12.4, t == period);
     }
-    d.text(heat                           ? L"按数量"
-           : (route || indoor || focused) ? to_wstring(shown.size()) + L" 条线索"
-                                          : L"时间倒序",
-           {x + 167, y, w - 167, 27}, 12, Muted, false, 2);
+    auto title = filtersSet()                   ? L"已筛选"
+                 : (route || indoor || focused) ? to_wstring(shown.size()) + L" 条"
+                                                : L"筛选";
+    button(d, {x + w - 77, y, 77, 27}, Action::Filters, 0, title, filtersSet() ? BlueIce : Mist,
+           filtersSet() ? Blue : Body, 12.5, true, Icon::Filter);
     y += 37;
     d.rect({x, y, w, 1}, Border);
     listPanel(d, y + 4, end);
@@ -214,7 +234,28 @@ void Frame::listPanel(Draw& d, double y, double end) {
     pages = max(1, (int(list.size()) + perPage - 1) / perPage);
     page = clamp(page, 0, pages - 1);
     if (list.empty()) {
-        double mid = min(end - 47, y + 90);
+        if (!findMode && !areas && !heat && !indoor && mode == Mode::Browse && selected.place < 0 &&
+            records.empty() && !filtersSet() && !kind && !period) {
+            double py = y + std::clamp((end - y - 282.) * .42, 28., 92.);
+            auto mid = left + w / 2;
+            d.disk({mid, py + 19}, 29, Mint);
+            d.icon(Icon::Pin, {mid, py + 19}, Teal, 30);
+            d.text(L"还没有公开线索", {left, py + 62, w, 32}, 18, Deep, true, 1);
+            d.text(L"选一个地点，发布寻物或招领", {left, py + 102, w, 25}, 13, Muted, false, 1);
+            button(d, {left + 5, py + 150, w - 10, 42}, Action::Add, 0, L"发布第一条线索", Pine, Paper, 14,
+                   true, Icon::Plus);
+            if (workspace->mode() == ModeOfUse::Local)
+                button(d, {left + 5, py + 202, w - 10, 42}, Action::Practice, 0, L"体验多账号演示", Mint, Pine,
+                       14, true, Icon::Play);
+            button(d, {left + 5, py + 257, w - 10, 34}, Action::Connect, 0, L"局域网协作", 0, Body, 13, false,
+                   Icon::Route);
+            return;
+        }
+        if (end - y < 113) {
+            d.text(L"当前范围暂无记录", {left, y + 4, w, 35}, 14, Muted, false, 1);
+            return;
+        }
+        double mid = min(end - 62, y + 90);
         d.disk({left + w / 2, mid - 19}, 21, Mist);
         d.icon(Icon::Search, {left + w / 2, mid - 19}, Muted, 22);
         bool needsStops = mode == Mode::Route && stops.empty() && !findMode;
@@ -232,9 +273,8 @@ void Frame::listPanel(Draw& d, double y, double end) {
         bool active = item.has(mouse);
         if (active) d.rect(item, Mist, 10);
         if (heat || areas) {
-            int count = heat ? totals[i] : int(count_if(records.begin(), records.end(), [&](auto& r) {
-                return r.zone == i && (!kind || r.kind == kind) &&
-                       (!period || ((period == 1) == (r.minutes < 720)));
+            int count = heat ? totals[i] : int(count_if(shown.begin(), shown.end(), [&](int index) {
+                return records[index].zone == i;
             }));
             auto title = heat ? places[i].name : zones[i].name;
             d.text(title, {left, y, w - 72, row - 8}, 14.5, Body, true);
@@ -255,7 +295,8 @@ void Frame::listPanel(Draw& d, double y, double end) {
             auto subtitle = result.level ? L"逸夫图书馆 · " + levelName(result.level)
                             : result.label == places[result.place].name ? places[result.place].group
                                                                         : places[result.place].name;
-            if (result.record >= 0) subtitle = clockText(records[result.record].minutes) + L" · " + subtitle;
+            if (result.record >= 0)
+                subtitle = dateTime(records[result.record].at()).substr(5) + L" · " + subtitle;
             d.text(result.label, {left + 49, y + row * .5 - 24, w - 74, 24}, 14.7, Deep, true);
             d.text(subtitle, {left + 49, y + row * .5 + 1, w - 74, 21}, 12.8, Muted);
             d.icon(mode == Mode::Route ? Icon::Plus : Icon::Arrow, {left + w - 9, y + row * .5}, Muted, 16);
@@ -270,8 +311,10 @@ void Frame::listPanel(Draw& d, double y, double end) {
             d.text(rec.item, {left + 54, y + row * .5 - 24, w - 108, 25}, 14.7, Deep, true);
             auto where = positionText(rec);
             if (indoor && rec.zone >= 0) where = levelName(rec.level) + L" · " + zones[rec.zone].name;
-            d.text(where, {left + 54, y + row * .5 + 1, w - 56, 22}, 12.6, Muted);
+            d.text(where, {left + 54, y + row * .5 + 1, w - 103, 22}, 12.6, Muted);
             d.text(clockText(rec.minutes), {left + w - 51, y + row * .5 - 23, 51, 24}, 12.6, Muted, false, 2);
+            d.text(dateText(rec.day).substr(5), {left + w - 52, y + row * .5 + 1, 52, 20}, 11.9, Muted, false,
+                   2);
             if (!active) d.rect({left, y + row - 1, w, .8}, 0xFFEBF1F0);
             hot(item, Action::Record, i);
         }
@@ -288,39 +331,4 @@ void Frame::listPanel(Draw& d, double y, double end) {
     }
 }
 
-void Frame::detailPanel(Draw& d, double y) {
-    double x = mapW() + 22, w = panel - 44;
-    const auto& r = records.at(detail);
-    button(d, {x - 4, y - 4, 110, 30}, Action::DetailBack, 0, L"返回列表", 0, Teal, 14, true, Icon::Back);
-    y += 51;
-    bool found = r.kind == 1;
-    Ink fg = found ? Teal : Orange;
-    d.rect({x, y, 56, 28}, found ? Mint : Peach, 6);
-    d.text(found ? L"招领" : L"寻物", {x, y, 56, 28}, 13, fg, true, 1);
-    d.text(detail >= int(originalCount) ? L"临时标记" : L"示例记录", {x + 67, y, w - 67, 28}, 13, Muted);
-    y += 38;
-    d.text(r.item, {x, y, w, 35}, 21, Deep, true);
-    y += 55;
-    auto row = [&](Icon icon, const wstring& title, const wstring& value) {
-        d.icon(icon, {x + 10, y + 13}, Muted, 18);
-        d.text(title, {x + 29, y, 78, 27}, 13, Muted);
-        d.text(value, {x + 102, y, w - 102, 27}, 14, Body, true, 2);
-        y += 36;
-    };
-    row(Icon::Clock, found ? L"拾取时间" : L"发现遗失", clockText(r.minutes));
-    row(Icon::Pin, found ? L"拾取地点" : L"可能地点", places[r.place].name);
-    if (r.level) row(Icon::Layers, L"楼层", levelName(r.level));
-    if (r.zone >= 0) row(Icon::Book, L"区域", zones[r.zone].name);
-    d.rect({x, y + 5, w, 1}, Border);
-    y += 19;
-    d.text(L"交接地点需双方另行确认。", {x, y, w, 29}, 13.2, Muted);
-    y += 48;
-    if (r.level && !indoor) {
-        button(d, {x, y, w, 42}, Action::Result, -1, L"查看馆内位置", Pine, Paper, 14, true, Icon::Layers);
-    } else {
-        button(d, {x, y, w, 42}, Action::DetailBack, 0, L"返回线索列表", Pine, Paper, 14, true, Icon::Back);
-    }
-    if (detail >= int(originalCount))
-        button(d, {x, y + 55, w, 38}, Action::RemoveRecord, 0, L"移除此临时标记", Peach, Orange, 14);
-}
 } // namespace trace

@@ -114,6 +114,29 @@ void Draw::icon(Icon type, Point center, Ink ink, double size) {
     g.ScaleTransform(float(size / 24), float(size / 24));
     auto line = [&](initializer_list<Point> pts) { path(pts, ink, 2); };
     switch (type) {
+    case Icon::Account:
+        disk({12, 7}, 4, 0, ink, 2);
+        line({{4, 21}, {4, 18}, {6, 15}, {9, 14}, {15, 14}, {18, 15}, {20, 18}, {20, 21}});
+        break;
+    case Icon::Filter: line({{3, 4}, {21, 4}, {14, 12}, {14, 18}, {10, 21}, {10, 12}, {3, 4}}); break;
+    case Icon::Star:
+        line({{12, 2},
+              {15, 8},
+              {22, 9},
+              {17, 14},
+              {18, 21},
+              {12, 17.5},
+              {6, 21},
+              {7, 14},
+              {2, 9},
+              {9, 8},
+              {12, 2}});
+        break;
+    case Icon::Message:
+        line({{3, 4}, {21, 4}, {21, 17}, {11, 17}, {6, 21}, {6, 17}, {3, 17}, {3, 4}});
+        line({{7, 9}, {17, 9}});
+        line({{7, 12}, {13, 12}});
+        break;
     case Icon::Search:
         disk({10, 10}, 6.7, 0, ink, 2.1);
         line({{15, 15}, {21, 21}});

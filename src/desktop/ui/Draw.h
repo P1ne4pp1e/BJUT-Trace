@@ -49,6 +49,10 @@ enum class Icon {
     Found,
     Lost,
     Book,
+    Account,
+    Filter,
+    Star,
+    Message,
     Check
 };
 

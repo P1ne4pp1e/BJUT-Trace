@@ -131,10 +131,8 @@ void Frame::indoorLabels(Draw& d) {
     if (selected.level < 1 || selected.level > 4) {
         for (int f = 1; f <= 4; ++f) {
             int n = 0;
-            for (const auto& r : records)
-                if (r.place == selected.place && r.level == f && (!kind || kind == r.kind) &&
-                    (!period || ((period == 1) == (r.minutes < 720))))
-                    ++n;
+            for (int i : shown)
+                if (records[i].level == f) ++n;
             Point anchorPt = project({50, 85}, (f - 1) * 67.);
             double x = max(58., center().x - camera.scale * 94 - 129);
             if (anchorPt.y < top + 90 || anchorPt.y > height - 75) continue;
@@ -330,7 +328,7 @@ void Frame::mapTools(Draw& d) {
     wstring hint = message;
     if (hint.empty()) {
         if (adding)
-            hint = L"点选建筑或附近地点，加入一条临时线索";
+            hint = L"点选建筑或附近地点，继续发布";
         else if (mode == Mode::Route && !demo && stops.empty())
             hint = L"在图上点选起点";
         else if (indoor && (selected.level == -1 || selected.level == 5 || selected.level == -2))
@@ -348,16 +346,19 @@ void Frame::mapTools(Draw& d) {
         d.rect({left, upper, 402, 320}, Paper, 16);
         d.text(L"地图操作", {left + 24, upper + 17, 277, 34}, 20, Deep, true);
         button(d, {left + 346, upper + 15, 36, 36}, Action::Hint, 0, L"", Mist, Body, 13, false, Icon::Cross);
-        const vector<pair<wstring, wstring>> lines = {
-            {L"左键单击 / 拖动", L"选择地点 / 平移地图"},   {L"右键拖动 / 滚轮", L"旋转视角 / 缩放"},
-            {L"Ctrl + F", L"搜索地点或示例物品"},           {L"2 / 3 / Home", L"俯视 / 三维 / 还原视角"},
-            {L"L / R / 空格", L"图书馆 / 路线 / 播放暂停"}, {L"Esc", L"返回上一级或取消操作"}};
+        const vector<pair<wstring, wstring>> lines = {{L"左键单击 / 拖动", L"选择地点 / 平移地图"},
+                                                      {L"右键拖动 / 滚轮", L"旋转视角 / 缩放"},
+                                                      {L"Ctrl + F", L"搜索地点或物品"},
+                                                      {L"2 / 3 / Home", L"俯视 / 三维 / 还原视角"},
+                                                      {L"L / R / 空格", L"图书馆 / 路线 / 播放暂停"},
+                                                      {L"Esc", L"返回上一级或取消操作"}};
         for (auto& [title, value] : lines) {
             upper += 35;
             d.text(title, {left + 25, upper + 24, 154, 35}, 13.5, Teal, true);
             d.text(value, {left + 180, upper + 24, 211, 35}, 13.5, Body);
         }
-        d.text(L"仅供课设演示，标记不会上传或保存。", {left + 25, upper + 64, 355, 31}, 13, Muted);
+        d.text(L"Ctrl + N 发布线索，F5 刷新。点「我的」处理交接。", {left + 25, upper + 64, 355, 31}, 13,
+               Muted);
     }
 }
 } // namespace trace

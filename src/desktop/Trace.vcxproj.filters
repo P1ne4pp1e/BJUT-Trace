@@ -8,14 +8,26 @@
     <Filter Include="verification"><UniqueIdentifier>{ff724bc4-ca14-591b-b4bb-50a4aa455695}</UniqueIdentifier></Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="app\Accounts.cpp"><Filter>app</Filter></ClCompile>
     <ClCompile Include="app\App.cpp"><Filter>app</Filter></ClCompile>
     <ClCompile Include="app\Benchmark.cpp"><Filter>app</Filter></ClCompile>
+    <ClCompile Include="app\Data.cpp"><Filter>app</Filter></ClCompile>
+    <ClCompile Include="app\Exchange.cpp"><Filter>app</Filter></ClCompile>
+    <ClCompile Include="app\Hub.cpp"><Filter>app</Filter></ClCompile>
+    <ClCompile Include="app\Publications.cpp"><Filter>app</Filter></ClCompile>
     <ClCompile Include="app\Run.cpp"><Filter>app</Filter></ClCompile>
     <ClCompile Include="map\Labels.cpp"><Filter>map</Filter></ClCompile>
     <ClCompile Include="map\Scene.cpp"><Filter>map</Filter></ClCompile>
+    <ClCompile Include="ui\Details.cpp"><Filter>ui</Filter></ClCompile>
     <ClCompile Include="ui\Draw.cpp"><Filter>ui</Filter></ClCompile>
+    <ClCompile Include="ui\ExchangeView.cpp"><Filter>ui</Filter></ClCompile>
+    <ClCompile Include="ui\HubView.cpp"><Filter>ui</Filter></ClCompile>
     <ClCompile Include="ui\Interface.cpp"><Filter>ui</Filter></ClCompile>
     <ClCompile Include="ui\Sheet.cpp"><Filter>ui</Filter></ClCompile>
+    <ClCompile Include="verification\BusinessTests.cpp"><Filter>verification</Filter></ClCompile>
+    <ClCompile Include="verification\Capture.cpp"><Filter>verification</Filter></ClCompile>
+    <ClCompile Include="verification\MapTests.cpp"><Filter>verification</Filter></ClCompile>
+    <ClCompile Include="verification\PublicationTests.cpp"><Filter>verification</Filter></ClCompile>
     <ClCompile Include="verification\SheetTests.cpp"><Filter>verification</Filter></ClCompile>
   </ItemGroup>
   <ItemGroup>

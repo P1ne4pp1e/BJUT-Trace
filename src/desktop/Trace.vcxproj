@@ -32,14 +32,26 @@
     <Manifest><EnableDpiAwareness>PerMonitorHighDPIAware</EnableDpiAwareness></Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="app\Accounts.cpp" />
     <ClCompile Include="app\App.cpp" />
     <ClCompile Include="app\Benchmark.cpp" />
+    <ClCompile Include="app\Data.cpp" />
+    <ClCompile Include="app\Exchange.cpp" />
+    <ClCompile Include="app\Hub.cpp" />
+    <ClCompile Include="app\Publications.cpp" />
     <ClCompile Include="app\Run.cpp" />
     <ClCompile Include="map\Labels.cpp" />
     <ClCompile Include="map\Scene.cpp" />
+    <ClCompile Include="ui\Details.cpp" />
     <ClCompile Include="ui\Draw.cpp" />
+    <ClCompile Include="ui\ExchangeView.cpp" />
+    <ClCompile Include="ui\HubView.cpp" />
     <ClCompile Include="ui\Interface.cpp" />
     <ClCompile Include="ui\Sheet.cpp" />
+    <ClCompile Include="verification\BusinessTests.cpp" />
+    <ClCompile Include="verification\Capture.cpp" />
+    <ClCompile Include="verification\MapTests.cpp" />
+    <ClCompile Include="verification\PublicationTests.cpp" />
     <ClCompile Include="verification\SheetTests.cpp" />
   </ItemGroup>
   <ItemGroup>

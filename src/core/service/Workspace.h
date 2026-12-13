@@ -1,6 +1,7 @@
 #pragma once
 #include "lan/Collaboration.h"
 #include <array>
+#include <atomic>
 #include <mutex>
 namespace trace {
 class ScratchFile final {
@@ -45,7 +46,7 @@ private:
     std::unique_ptr<Endpoint> connection;
     std::unique_ptr<SharedHost> sharing;
     std::array<std::wstring, 3> demoPasswords;
-    ModeOfUse active = ModeOfUse::Local;
+    std::atomic<ModeOfUse> active = ModeOfUse::Local;
     std::wstring target, invite;
     void closeHost();
 };

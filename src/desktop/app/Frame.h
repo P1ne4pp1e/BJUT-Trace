@@ -1,9 +1,28 @@
 #pragma once
 #include "Draw.h"
 #include "Scene.h"
+#include "service/Workspace.h"
+#include "domain/Matching.h"
+#include "domain/Photo.h"
+#include "domain/Report.h"
+#include <functional>
+#include <future>
 #include <memory>
 
 namespace trace {
+class Sheet;
+enum class Hub {
+    Campus = -1,
+    Posts,
+    Favorites,
+    Matches,
+    Claims,
+    Inbox,
+    Statistics,
+    Reports,
+    AllPosts,
+    Accounts
+};
 enum class Mode { Browse, Route, Heat };
 enum class Action {
     None,
@@ -14,7 +33,40 @@ enum class Action {
     ClearSearch,
     Result,
     Record,
-    RemoveRecord,
+    PostStatus,
+    Account,
+    Logout,
+    Profile,
+    Connect,
+    Practice,
+    SwitchUser,
+    Leave,
+    PublishForm,
+    Filters,
+    Edit,
+    Favorite,
+    Info,
+    Apply,
+    Report,
+    Photo,
+    Hub,
+    OpenPost,
+    Source,
+    Suggest,
+    Follow,
+    ViewRoute,
+    ClaimFilter,
+    OpenClaim,
+    SendChat,
+    Conversation,
+    Decide,
+    ReadAll,
+    SeeNotice,
+    Moderate,
+    Visibility,
+    Suspend,
+    Export,
+    Refresh,
     Place,
     Floor,
     Zone,
@@ -53,7 +105,7 @@ struct Hit {
 
 class Frame final : public CFrameWnd {
 public:
-    bool createWindow();
+    bool createWindow(bool testing = false);
     bool verify(const std::wstring& folder);
     void benchmark(const std::wstring& folder);
 
@@ -94,8 +146,72 @@ private:
     bool inView(Point p) const { return Box{0, top, mapW(), mapH()}.has(p); }
 
     Network network;
-    std::vector<Record> records = sampleRecords();
-    size_t originalCount = records.size();
+    std::unique_ptr<ScratchFile> scratch;
+    std::unique_ptr<Workspace> workspace;
+    Snapshot data;
+    std::vector<Record>& records = data.records;
+    std::future<Snapshot> pending;
+    uint64_t generation = 0, requested = 0;
+    bool modal = false, closing = false;
+    Filter extra;
+    PhotoPixels preview;
+    int previewId = 0, unread = 0;
+    std::filesystem::path reviewDirectory;
+    std::function<void(Sheet&)> script;
+    Hub hub = Hub::Campus, previousHub = Hub::Campus;
+    int hubPage = 0, hubPages = 1, sourceId = 0, linkedId = 0, claimId = 0, claimFilter = 0;
+    std::vector<Match> suggestions;
+    std::vector<int> rows;
+    int savedPage = 0;
+    Statistics stats;
+    bool filtersSet() const;
+    void initWorkspace(bool testing);
+    void install(Snapshot view, bool reset = false);
+    void clearContext();
+    int send(const Command& cmd);
+    void synchronize(bool refresh);
+    void offline(const std::exception& e);
+    int indexOf(int id) const;
+    const Record* lookup(int id) const;
+    const Claim* claim(int id) const;
+    int form(Sheet& sheet);
+    bool confirm(const std::wstring& heading, const std::wstring& note, const std::wstring& action,
+                 bool danger = true);
+    bool authorize();
+    void accountDialog();
+    void profileDialog();
+    void connectionDialog();
+    void enterPractice();
+    void switchUser(int user);
+    void leaveWorkspace();
+    void signOut();
+    void filterDialog();
+    void editPost(Record draft);
+    void changePost(PostAction op);
+    static std::wstring summary(const Record& r);
+    void photoDetails();
+    void showText(const std::wstring& title, const std::wstring& text);
+    void refreshPhoto();
+    void startApplication(int id, int linked);
+    void reportPost(int id);
+    void openPost(int id, int source = 0);
+    void openHub(Hub target, int arg = 0);
+    void resetHub();
+    void updateHub();
+    void renderHub(Draw& d);
+    void hubCommand(Action what, int arg);
+    void hubList(Draw& d, Box box);
+    void hubMatches(Draw& d, Box box);
+    void hubClaims(Draw& d, Box box);
+    void hubStats(Draw& d, Box box);
+    void hubPageBar(Draw& d, Box box, int count, int perPage);
+    void hubEmpty(Draw& d, Box box, const std::wstring& title, const std::wstring& subtitle);
+    void sendChat();
+    void openNotice(int id);
+    void moderate(int ticket, int post);
+    void exportStats();
+    void dispatch(Action what, int arg);
+    void verifyBusiness(const std::wstring& folder);
     std::vector<int> shown, totals;
     std::vector<Result> matches;
     std::vector<Hit> hits;
@@ -135,7 +251,6 @@ private:
     void demoPath();
     void addStop(int p);
     void placeRecord(Location loc);
-    void insertRecord(const Record& record);
     bool verifyMarker();
     bool verifySheets();
     void clearSearch();

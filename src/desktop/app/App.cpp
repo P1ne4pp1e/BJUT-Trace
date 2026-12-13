@@ -1,109 +1,8 @@
 #include "Frame.h"
-#include <afxdialogex.h>
+#include "Sheet.h"
 
 using namespace std;
 namespace trace {
-
-class MarkDialog : public CDialogEx {
-public:
-    explicit MarkDialog(Location initial) : CDialogEx(201), chosen(initial) {}
-    Record record{};
-
-protected:
-    void DoDataExchange(CDataExchange* exchange) override {
-        CDialogEx::DoDataExchange(exchange);
-        DDX_Control(exchange, 301, type);
-        DDX_Control(exchange, 304, place);
-        DDX_Control(exchange, 305, floorBox);
-        DDX_Control(exchange, 306, areas);
-    }
-
-    BOOL OnInitDialog() override {
-        CDialogEx::OnInitDialog();
-        type.AddString(L"招领");
-        type.AddString(L"寻物");
-        type.SetCurSel(0);
-        SYSTEMTIME now;
-        GetLocalTime(&now);
-        SetDlgItemText(302, clockText(now.wHour * 60 + now.wMinute).c_str());
-        SendDlgItemMessage(302, EM_SETLIMITTEXT, 5);
-        SendDlgItemMessage(303, EM_SETLIMITTEXT, 30);
-        for (auto& p : places)
-            place.AddString(p.name.c_str());
-        place.SetCurSel(chosen.place);
-        changedPlace();
-        GetDlgItem(303)->SetFocus();
-        return FALSE;
-    }
-
-    void OnOK() override {
-        CString text, time;
-        GetDlgItemText(302, time);
-        GetDlgItemText(303, text);
-        text.Trim();
-        if (text.IsEmpty()) {
-            MessageBox(L"请填写物品名称。", L"标记线索", MB_ICONINFORMATION);
-            GetDlgItem(303)->SetFocus();
-            return;
-        }
-        const int minutes = readTime(time.GetString());
-        if (minutes < 0) {
-            MessageBox(L"请输入有效的 24 小时时间，如 09:45。", L"标记线索", MB_ICONINFORMATION);
-            GetDlgItem(302)->SetFocus();
-            return;
-        }
-        record.item = text.GetString();
-        record.minutes = minutes;
-        record.place = place.GetCurSel();
-        record.kind = type.GetCurSel() + 1;
-        if (record.place == placeIndex("library")) {
-            record.level = floors.at(floorBox.GetCurSel());
-            if (areas.GetCurSel() > 0) record.zone = int(areas.GetItemData(areas.GetCurSel()));
-        }
-        CDialogEx::OnOK();
-    }
-
-    afx_msg void changedPlace() {
-        bool lib = place.GetCurSel() == placeIndex("library");
-        floorBox.ResetContent();
-        int current = 0;
-        if (lib) {
-            for (int f : floors) {
-                if (chosen.level == f) current = floorBox.GetCount();
-                floorBox.AddString(levelName(f).c_str());
-            }
-        } else
-            floorBox.AddString(L"仅关联地点");
-        floorBox.SetCurSel(current);
-        floorBox.EnableWindow(lib);
-        changedLevel();
-    }
-
-    afx_msg void changedLevel() {
-        areas.ResetContent();
-        areas.AddString(L"不指定区域");
-        int level = floors.at(floorBox.GetCurSel());
-        int current = 0;
-        for (int i = 0; i < int(zones.size()); ++i) {
-            if (zones[i].level != level) continue;
-            int j = areas.AddString(zones[i].name.c_str());
-            areas.SetItemData(j, i);
-            if (chosen.zone == i) current = j;
-        }
-        areas.SetCurSel(current);
-        areas.EnableWindow(areas.GetCount() > 1);
-    }
-    DECLARE_MESSAGE_MAP()
-private:
-    const array<int, 7> floors{-2, -1, 1, 2, 3, 4, 5};
-    Location chosen;
-    CComboBox type, place, floorBox, areas;
-};
-
-BEGIN_MESSAGE_MAP(MarkDialog, CDialogEx)
-ON_CBN_SELCHANGE(304, &MarkDialog::changedPlace)
-ON_CBN_SELCHANGE(305, &MarkDialog::changedLevel)
-END_MESSAGE_MAP()
 
 BEGIN_MESSAGE_MAP(Frame, CFrameWnd)
 ON_WM_CREATE()
@@ -124,7 +23,8 @@ ON_EN_CHANGE(701, &Frame::OnText)
 ON_WM_CTLCOLOR()
 END_MESSAGE_MAP()
 
-bool Frame::createWindow() {
+bool Frame::createWindow(bool testing) {
+    initWorkspace(testing);
     HICON icon = AfxGetApp()->LoadIcon(1);
     auto cls = AfxRegisterWndClass(CS_HREDRAW | CS_VREDRAW, LoadCursor(nullptr, IDC_ARROW), nullptr, icon);
     RECT work{};
@@ -133,8 +33,8 @@ bool Frame::createWindow() {
     const int w = min(int(1510 * factor), int(work.right - work.left - 32));
     const int h = min(int(967 * factor), int(work.bottom - work.top - 32));
     int x = (work.left + work.right - w) / 2, y = (work.top + work.bottom - h) / 2;
-    if (!Create(cls, L"拾迹  ·  北京工业大学平乐园校区    |    地图设计原型",
-                WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, CRect(x, y, x + w, y + h)))
+    if (!Create(cls, L"拾迹  ·  北京工业大学校园失物招领", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
+                CRect(x, y, x + w, y + h)))
         return false;
     // 部分窗口首次显示时才收到 WM_SIZE。首帧和离屏校验都按实际可用面积排版。
     CRect client;
@@ -142,6 +42,7 @@ bool Frame::createWindow() {
     layout(client.Width(), client.Height(), GetDpiForWindow(m_hWnd) / 96.);
     resetView();
     savedCampus = true;
+    if (!testing) SetTimer(3, 2500, nullptr);
     return true;
 }
 
@@ -167,6 +68,9 @@ void Frame::OnGetMinMaxInfo(MINMAXINFO* info) {
 }
 
 void Frame::OnDestroy() {
+    closing = true;
+    if (pending.valid()) pending.wait();
+    workspace.reset();
     scene.close();
     if (renderHost.GetSafeHwnd()) renderHost.DestroyWindow();
     CFrameWnd::OnDestroy();
@@ -249,7 +153,7 @@ void Frame::zoom(double amount, Point fixed) {
 }
 
 void Frame::filter() {
-    Filter f;
+    Filter f = extra;
     if (mode == Mode::Browse) static_cast<Location&>(f) = selected;
     f.kind = kind;
     if (period == 1) f.before = 719;
@@ -281,9 +185,10 @@ void Frame::OnText() {
         matches = search(query);
         for (int i = 0; i < int(records.size()); ++i) {
             const auto& r = records[i];
-            if (r.item.find(query) != wstring::npos) matches.push_back({{r.place, r.level, r.zone}, r.item, i});
+            if (r.state == PostState::Open && textMatches(r, query))
+                matches.push_back({{r.place, r.level, r.zone}, r.item, i});
         }
-        adding = help = false;
+        help = false;
         playing = false;
     }
     page = 0;
@@ -297,6 +202,8 @@ void Frame::notice(const wstring& text) {
 }
 
 void Frame::changeMode(Mode to) {
+    resetHub();
+    extra = {};
     clearSearch();
     if (indoor) backToMap();
     selected = {};
@@ -379,7 +286,9 @@ void Frame::locate(int index) {
 }
 
 void Frame::displayRecord(int index) {
+    if (index < 0 || index >= int(records.size())) return;
     detail = index;
+    refreshPhoto();
     if (!indoor && mode != Mode::Route) locate(records[index].place);
     if (indoor) {
         selected = records[index];
@@ -425,65 +334,19 @@ void Frame::addStop(int index) {
     refreshPath();
 }
 
-void Frame::placeRecord(Location location) {
-    if (location.place < 0) return;
-    MarkDialog dialog(location);
-    if (dialog.DoModal() == IDOK) insertRecord(dialog.record);
-}
-
-void Frame::insertRecord(const Record& record) {
-    adding = false;
-    records.push_back(record);
-    kind = period = 0;
-    pickLocation(record, true);
-    notice(L"已标记，仅本次打开有效");
-}
-
-// --verify 在弹窗首次显示前提交或取消，经过实际资源控件和 OnOK。
-bool Frame::verifyMarker() {
-    class Probe final : public MarkDialog {
-    public:
-        explicit Probe(bool save) : MarkDialog({placeIndex("t1")}), submit(save) {}
-        BOOL OnInitDialog() override {
-            MarkDialog::OnInitDialog();
-            if (!submit) {
-                OnCancel();
-                return FALSE;
-            }
-            auto choose = [&](int id, int index) {
-                SendDlgItemMessage(id, CB_SETCURSEL, index);
-                SendMessage(WM_COMMAND, MAKEWPARAM(id, CBN_SELCHANGE), LPARAM(GetDlgItem(id)->GetSafeHwnd()));
-            };
-            choose(301, 1);
-            choose(304, placeIndex("library"));
-            choose(305, int(SendDlgItemMessage(305, CB_FINDSTRINGEXACT, WPARAM(-1), LPARAM(L"2F"))));
-            int position =
-                int(SendDlgItemMessage(306, CB_FINDSTRINGEXACT, WPARAM(-1), LPARAM(L"中文社科四区")));
-            if (position < 1) {
-                OnCancel();
-                return FALSE;
-            }
-            choose(306, position);
-            SetDlgItemText(302, L"09:45");
-            SetDlgItemText(303, L"  临时测试物品  ");
-            OnOK();
-            return FALSE;
-        }
-
-    private:
-        bool submit;
-    };
-    Probe cancel(false), accept(true);
-    if (cancel.DoModal() != IDCANCEL || accept.DoModal() != IDOK) return false;
-    const auto& r = accept.record;
-    if (r.kind != 2 || r.item != L"临时测试物品" || r.minutes != 585 || r.place != placeIndex("library") ||
-        r.level != 2 || r.zone != zoneIndex("social4"))
-        return false;
-    insertRecord(r);
-    return records.size() == originalCount + 1 && selected.zone == r.zone && shown.size() == 2;
-}
-
 void Frame::action(Action what, int arg) {
+    if (modal || closing) return;
+    try {
+        dispatch(what, arg);
+    } catch (const UserError& e) {
+        if (snapshot) throw;
+        notice(e.text);
+    } catch (const exception& e) {
+        if (snapshot) throw;
+        offline(e);
+    }
+}
+void Frame::dispatch(Action what, int arg) {
     if (what != Action::Hint) help = false;
     message.clear();
     switch (what) {
@@ -503,10 +366,13 @@ void Frame::action(Action what, int arg) {
         }
         Result result = matches.at(arg);
         clearSearch();
-        if (mode == Mode::Route)
+        if (adding)
+            placeRecord(result);
+        else if (mode == Mode::Route)
             addStop(result.place);
         else {
             kind = period = 0;
+            extra = {};
             pickLocation(result, true);
             if (result.record >= 0) displayRecord(result.record);
         }
@@ -519,15 +385,32 @@ void Frame::action(Action what, int arg) {
             pickLocation({arg}, false);
         break;
     case Action::Record: displayRecord(arg); break;
-    case Action::RemoveRecord:
-        if (detail >= int(originalCount)) {
-            clearSearch();
-            records.erase(records.begin() + detail);
-            detail = -1;
-            filter();
-        }
+    case Action::PostStatus: changePost(PostAction(arg)); break;
+    case Action::Account:
+        if (data.me.id)
+            openHub(Hub::Posts);
+        else
+            accountDialog();
         break;
+    case Action::Profile: profileDialog(); break;
+    case Action::Logout: signOut(); break;
+    case Action::Connect: connectionDialog(); break;
+    case Action::Practice: enterPractice(); break;
+    case Action::SwitchUser: switchUser(arg); break;
+    case Action::Leave: leaveWorkspace(); break;
+    case Action::Filters: filterDialog(); break;
+    case Action::PublishForm: placeRecord({}); break;
+    case Action::Edit:
+        if (detail >= 0) editPost(records.at(detail));
+        break;
+    case Action::Info:
+    case Action::Photo: photoDetails(); break;
     case Action::DetailBack:
+        if (previousHub != Hub::Campus) {
+            openHub(previousHub);
+            break;
+        }
+        linkedId = 0;
         detail = -1;
         filter();
         break;
@@ -581,8 +464,13 @@ void Frame::action(Action what, int arg) {
         period = arg;
         filter();
         break;
-    case Action::Prev: page = max(0, page - 1); break;
-    case Action::Next: page = min(pages - 1, page + 1); break;
+    case Action::Prev:
+    case Action::Next: {
+        auto& current = hub == Hub::Campus ? page : hubPage;
+        current =
+            clamp(current + (what == Action::Next ? 1 : -1), 0, (hub == Hub::Campus ? pages : hubPages) - 1);
+        break;
+    }
     case Action::RemoveStop:
         stops.erase(stops.begin() + arg);
         demo = false;
@@ -640,11 +528,23 @@ void Frame::action(Action what, int arg) {
     case Action::ZoomIn: zoom(1.29, center()); break;
     case Action::ZoomOut: zoom(1 / 1.29, center()); break;
     case Action::Labels: showLabels = !showLabels; break;
-    case Action::Hint: help = !help; break;
+    case Action::Hint:
+        if (hub == Hub::Campus)
+            help = !help;
+        else
+            showText(L"使用说明",
+                     L"在我的发布中查看寻物和招领记录。智能匹配会列出同一物品的可能线索。\r\n\r\n向对方提交未公"
+                     L"开的特征，核验通过后协商在校内公共场所交接。双方分别确认后，关联的线索将一起结束。");
+        break;
     case Action::Add:
+        if (!authorize()) break;
         clearSearch();
         playing = false;
-        if (detail >= 0)
+        if (hub != Hub::Campus)
+            placeRecord({});
+        else if (mode == Mode::Route && !stops.empty())
+            placeRecord({stops.back()});
+        else if (detail >= 0)
             placeRecord(records[detail]);
         else if (selected.place >= 0)
             placeRecord(selected);
@@ -652,12 +552,17 @@ void Frame::action(Action what, int arg) {
             adding = true;
         break;
     case Action::PinCancel: adding = false; break;
-    default: break;
+    default: hubCommand(what, arg); break;
     }
     redraw(false);
 }
 
 void Frame::OnTimer(UINT_PTR id) {
+    if (closing) return;
+    if (id == 3 || id == 4) {
+        if (!modal && !dragging && !IsIconic()) synchronize(false);
+        return;
+    }
     if (id == 2) {
         KillTimer(2);
         message.clear();
@@ -690,7 +595,7 @@ void Frame::clickedMap(Point p) {
         clearSearch();
         return;
     }
-    if (!inView(p)) return;
+    if (!inView(p) || hub != Hub::Campus) return;
     const int code = objectAt(p);
     if (indoor) {
         if (!code) return;
@@ -734,7 +639,7 @@ void Frame::startDrag(CPoint point, bool right) {
     SetFocus();
     anchor = logical(point);
     press = hitAt(anchor);
-    if (right && (!inView(anchor) || help)) return;
+    if (right && (!inView(anchor) || help || hub != Hub::Campus)) return;
     dragging = true;
     rightDrag = right;
     atDown = camera;
@@ -788,7 +693,7 @@ void Frame::OnMouseMove(UINT, CPoint pos) {
             action(Action::Seek, int((p.x - press.box.x) / press.box.w * 1000));
             return;
         }
-        if (!inView(anchor) || help) return;
+        if (!inView(anchor) || help || hub != Hub::Campus) return;
         moved = true;
         if (rightDrag) {
             flat = false;
@@ -806,7 +711,7 @@ void Frame::OnMouseMove(UINT, CPoint pos) {
     auto hit = hitAt(p);
     bool change = hit.action != hitAt(mouse).action || hit.arg != hitAt(mouse).arg;
     mouse = p;
-    int code = hit.action == Action::None && inView(p) ? objectAt(p) : 0;
+    int code = hub == Hub::Campus && hit.action == Action::None && inView(p) ? objectAt(p) : 0;
     if (hit.action != Action::None || code)
         ::SetCursor(LoadCursor(nullptr, IDC_HAND));
     else if (inView(p) && adding)
@@ -821,7 +726,9 @@ BOOL Frame::OnMouseWheel(UINT, short delta, CPoint p) {
     ScreenToClient(&p);
     auto pt = logical(p);
     if (help) return TRUE;
-    if (inView(pt))
+    if (hub != Hub::Campus)
+        action(delta < 0 ? Action::Next : Action::Prev);
+    else if (inView(pt))
         zoom(pow(1.145, double(delta) / 120), pt);
     else if (pt.x >= mapW())
         action(delta < 0 ? Action::Next : Action::Prev);
@@ -832,7 +739,9 @@ BOOL Frame::PreTranslateMessage(MSG* msg) {
     if (msg->message != WM_KEYDOWN) return CFrameWnd::PreTranslateMessage(msg);
     auto key = msg->wParam;
     if (key == VK_ESCAPE) {
-        if (help)
+        if (hub != Hub::Campus)
+            resetHub();
+        else if (help)
             action(Action::Hint);
         else if (!query.empty() || GetFocus() == &searchBox)
             clearSearch();
@@ -851,6 +760,25 @@ BOOL Frame::PreTranslateMessage(MSG* msg) {
         else if (mode != Mode::Browse)
             action(Action::Browse);
         return TRUE;
+    }
+    if (key == VK_F5) {
+        action(Action::Refresh);
+        return TRUE;
+    }
+    if (key == 'N' && (::GetKeyState(VK_CONTROL) & 0x8000)) {
+        action(Action::Add);
+        return TRUE;
+    }
+    if (hub != Hub::Campus) {
+        if (key == VK_F1) {
+            action(Action::Hint);
+            return TRUE;
+        }
+        if (key == VK_NEXT || key == VK_PRIOR) {
+            action(key == VK_NEXT ? Action::Next : Action::Prev);
+            return TRUE;
+        }
+        return CFrameWnd::PreTranslateMessage(msg);
     }
     if (key == 'F' && (::GetKeyState(VK_CONTROL) & 0x8000)) {
         searchBox.SetFocus();

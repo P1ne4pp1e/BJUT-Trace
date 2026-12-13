@@ -127,6 +127,10 @@ void Sheet::createField(Field& f) {
         SendDlgItemMessage(f.id, CB_SETITEMHEIGHT, WPARAM(-1), max(14, px(b.h) - 6));
         SendDlgItemMessage(f.id, CB_SETDROPPEDWIDTH, px(max(180., b.w)));
         replace(f.id, f.options, f.index);
+        CRect actual;
+        f.control->GetWindowRect(&actual);
+        f.control->SetWindowPos(nullptr, px(b.x), px(b.y) + (px(b.h) - actual.Height()) / 2, 0, 0,
+                                SWP_NOZORDER | SWP_NOSIZE | SWP_NOACTIVATE);
     } else if (f.type == Type::Check)
         tick(f.id, f.index != 0);
 }
@@ -187,6 +191,7 @@ wstring Sheet::value(int id) {
     return text.GetString();
 }
 void Sheet::set(int id, const wstring& text) {
+    if (ready) error.clear();
     SetDlgItemText(id, text.c_str());
 }
 bool Sheet::ticked(int id) const {
@@ -210,7 +215,13 @@ void Sheet::replace(int id, const vector<wstring>& options, int selected) {
 }
 void Sheet::press(int id) {
     if (!GetDlgItem(id)) throw runtime_error("missing native action");
-    if (GetDlgItem(id)->IsWindowEnabled()) SendDlgItemMessage(id, BM_CLICK);
+    auto control = GetDlgItem(id);
+    if (!control->IsWindowEnabled()) return;
+    // BM_CLICK 依赖对话框处于活动状态。后台验证默认按钮时派发相同的 WM_COMMAND 通知。
+    if (id == IDOK || id == IDCANCEL)
+        SendMessage(WM_COMMAND, MAKEWPARAM(id, BN_CLICKED), LPARAM(control->m_hWnd));
+    else
+        SendDlgItemMessage(id, BM_CLICK);
 }
 void Sheet::invoke(const function<void()>& action) {
     error.clear();
@@ -240,6 +251,10 @@ BOOL Sheet::OnCommand(WPARAM wParam, LPARAM lParam) {
     if (event == CBN_SELCHANGE || event == BN_CLICKED) {
         if (changed) invoke([&] { changed(id); });
         return TRUE;
+    }
+    if (event == EN_CHANGE && !error.empty()) {
+        error.clear();
+        Invalidate(FALSE);
     }
     if (event == EN_SETFOCUS || event == EN_KILLFOCUS) Invalidate(FALSE);
     return CDialogEx::OnCommand(wParam, lParam);
@@ -311,34 +326,5 @@ void Sheet::render(HDC dc) {
 void Sheet::OnPaint() {
     CPaintDC dc(this);
     render(dc.GetSafeHdc());
-}
-void Sheet::capture(const wstring& path) {
-    // 测试使用实际控件的 WM_PRINTCLIENT。只读取当前窗口自身的内容。
-    CRect rect;
-    GetClientRect(&rect);
-    CClientDC dc(this);
-    CDC image;
-    CBitmap pixels;
-    if (!image.CreateCompatibleDC(&dc) || !pixels.CreateCompatibleBitmap(&dc, rect.Width(), rect.Height()))
-        throw runtime_error("cannot allocate form buffer");
-    auto previous = image.SelectObject(&pixels);
-    render(image.GetSafeHdc());
-    for (auto& f : fields) {
-        if (!f.control) continue;
-        CRect r;
-        f.control->GetWindowRect(&r);
-        ScreenToClient(&r);
-        int state = image.SaveDC();
-        image.SetViewportOrg(r.left, r.top);
-        image.IntersectClipRect(0, 0, r.Width(), r.Height());
-        f.control->SendMessage(WM_PRINT, WPARAM(image.GetSafeHdc()),
-                               PRF_CLIENT | PRF_CHILDREN | PRF_ERASEBKGND | PRF_NONCLIENT);
-        image.RestoreDC(state);
-    }
-    image.SelectObject(previous);
-    gd::Bitmap output(HBITMAP(pixels.GetSafeHandle()), nullptr);
-    CLSID png{};
-    CLSIDFromString(L"{557CF406-1A04-11D3-9A73-0000F81EF32E}", &png);
-    if (output.Save(path.c_str(), &png) != gd::Ok) throw runtime_error("cannot save form image");
 }
 } // namespace trace
