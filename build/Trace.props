@@ -34,7 +34,7 @@
     </ResourceCompile>
     <Link>
       <AdditionalLibraryDirectories Condition="'$(CourseMfcRoot)'!=''">$(CourseMfcRoot)lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>opengl32.lib;gdiplus.lib;comctl32.lib;winsqlite3.lib;bcrypt.lib;windowscodecs.lib;ole32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>opengl32.lib;gdiplus.lib;comctl32.lib;winsqlite3.lib;bcrypt.lib;windowscodecs.lib;ole32.lib;ws2_32.lib;secur32.lib;crypt32.lib;ncrypt.lib;iphlpapi.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <GenerateDebugInformation Condition="'$(Configuration)'=='Release'">false</GenerateDebugInformation>
     </Link>
   </ItemDefinitionGroup>

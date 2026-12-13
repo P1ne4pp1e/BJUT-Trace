@@ -1,19 +1,24 @@
 #include <iostream>
+#include <string>
 
 void accountTests();
 void postTests();
 void rankingTests();
 void claimTests();
 void adminTests();
+void collaborationTests();
 int mapTests();
 int sceneTests();
 
-int main() try {
+int peerTest(const wchar_t* path);
+int wmain(int argc, wchar_t** argv) try {
+    if (argc == 3 && std::wstring(argv[1]) == L"--peer") return peerTest(argv[2]);
     accountTests();
     postTests();
     rankingTests();
     claimTests();
     adminTests();
+    collaborationTests();
     if (mapTests() != 0) return 1;
     if (sceneTests() != 0) return 1;
     std::cout << "All tests passed.\n";

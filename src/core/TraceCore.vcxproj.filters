@@ -3,6 +3,7 @@
   <ItemGroup>
     <Filter Include="campus"><UniqueIdentifier>{ef014c58-3a03-5da1-8feb-3128afb18d6a}</UniqueIdentifier></Filter>
     <Filter Include="domain"><UniqueIdentifier>{699ee4a2-09f9-5f96-b0f4-19e9694e7684}</UniqueIdentifier></Filter>
+    <Filter Include="lan"><UniqueIdentifier>{abae60f6-ed93-598e-9ae3-bbca146de1fc}</UniqueIdentifier></Filter>
     <Filter Include="storage"><UniqueIdentifier>{cbbeb6f8-e24c-56e6-b81f-e3329f3f0a98}</UniqueIdentifier></Filter>
   </ItemGroup>
   <ItemGroup>
@@ -12,6 +13,8 @@
     <ClCompile Include="domain\Photo.cpp"><Filter>domain</Filter></ClCompile>
     <ClCompile Include="domain\Report.cpp"><Filter>domain</Filter></ClCompile>
     <ClCompile Include="domain\Time.cpp"><Filter>domain</Filter></ClCompile>
+    <ClCompile Include="lan\Channel.cpp"><Filter>lan</Filter></ClCompile>
+    <ClCompile Include="lan\Collaboration.cpp"><Filter>lan</Filter></ClCompile>
     <ClCompile Include="storage\Administration.cpp"><Filter>storage</Filter></ClCompile>
     <ClCompile Include="storage\Claims.cpp"><Filter>storage</Filter></ClCompile>
     <ClCompile Include="storage\Database.cpp"><Filter>storage</Filter></ClCompile>
@@ -25,6 +28,9 @@
     <ClInclude Include="domain\Matching.h"><Filter>domain</Filter></ClInclude>
     <ClInclude Include="domain\Photo.h"><Filter>domain</Filter></ClInclude>
     <ClInclude Include="domain\Report.h"><Filter>domain</Filter></ClInclude>
+    <ClInclude Include="lan\Channel.h"><Filter>lan</Filter></ClInclude>
+    <ClInclude Include="lan\Collaboration.h"><Filter>lan</Filter></ClInclude>
+    <ClInclude Include="lan\Wire.h"><Filter>lan</Filter></ClInclude>
     <ClInclude Include="storage\Database.h"><Filter>storage</Filter></ClInclude>
     <ClInclude Include="storage\Session.h"><Filter>storage</Filter></ClInclude>
   </ItemGroup>
