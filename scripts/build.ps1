@@ -51,7 +51,12 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'LAN idle check failed' }
     }
     if ($Software) { Invoke-TraceVerification '--verify-software' @('checks.txt', 'business.txt') 'BJUT-Trace-CPU' }
-    if ($Benchmark) { Invoke-TraceVerification '--benchmark' 'frames.csv' }
+    if ($Benchmark) {
+        & "$bin\TraceTests.exe" --measure
+        if ($LASTEXITCODE -ne 0) { throw 'Data benchmark failed' }
+        Get-Content -LiteralPath (Join-Path $folder 'data.csv')
+        Invoke-TraceVerification '--benchmark' 'frames.csv'
+    }
 } finally {
     $env:TEMP = $previousTemp
     $env:TMP = $previousTmp

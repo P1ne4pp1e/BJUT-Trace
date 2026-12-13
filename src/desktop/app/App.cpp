@@ -214,10 +214,10 @@ void Frame::OnText() {
     matches.clear();
     if (!query.empty()) {
         matches = search(query);
+        const ItemQuery keyword(query);
         for (int i = 0; i < int(records.size()); ++i) {
             const auto& r = records[i];
-            if (r.isPublic() && textMatches(r, query))
-                matches.push_back({{r.place, r.level, r.zone}, r.item, i});
+            if (r.isPublic() && keyword.matches(r)) matches.push_back({{r.place, r.level, r.zone}, r.item, i});
         }
         help = false;
         playing = false;

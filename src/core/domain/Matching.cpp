@@ -58,12 +58,24 @@ int tag(const wstring& text, const Terms& terms) {
             if (text.find(phrase) != wstring::npos) return i;
     return -1;
 }
+wstring colorWord(wstring_view text) {
+    if (text.find(L"透明") != wstring::npos) return L"透明";
+    auto colors = wstring_view(L"黑白红蓝绿紫黄橙粉棕灰银金米咖");
+    for (size_t i = 0; i < text.size(); ++i) {
+        auto c = text[i];
+        if (colors.find(c) == wstring_view::npos) continue;
+        auto phrase = text.substr(i, 2);
+        // 避免把“蓝牙”“小米”“金属”等常见物品描述当成颜色。
+        if (phrase == L"蓝牙" || phrase == L"金属" || phrase == L"银行" || phrase == L"米家" ||
+            (c == L'米' && i && text[i - 1] == L'小'))
+            continue;
+        return wstring(1, c);
+    }
+    return {};
+}
 wstring colorOf(const Record& p) {
-    const wstring s = fold(p.color.empty() ? p.item : p.color);
-    if (s.find(L"透明") != wstring::npos) return L"透明";
-    for (auto c : wstring_view(L"黑白红蓝绿紫黄橙粉棕灰银金米咖"))
-        if (s.find(c) != wstring::npos) return wstring(1, c);
-    return p.color.empty() ? L"" : s;
+    auto key = colorWord(p.color.empty() ? p.item : p.color);
+    return key.empty() ? fold(p.color) : key;
 }
 bool related(const wstring& a, const wstring& b) {
     return !a.empty() && !b.empty() && (a.find(b) != wstring::npos || b.find(a) != wstring::npos);
@@ -127,16 +139,28 @@ int locationPoints(const Record& a, const Record& b, const Network& net, vector<
 }
 } // namespace
 
-bool textMatches(const Record& p, const wstring& query) {
-    auto q = fold(query);
-    if (q.empty()) return true;
-    if (fold(p.item + L"/" + p.category + L"/" + p.brand + L"/" + p.color + L"/" + p.description).find(q) !=
-        wstring::npos)
+ItemQuery::ItemQuery(const wstring& text) : needle(fold(text)) {
+    // 带数字的型号按原文检索，防止同品牌的其他代次也出现在结果中。
+    if (needle.empty() || needle.find_first_of(L"0123456789") != wstring::npos) return;
+    object = tag(needle, objectNames);
+    brand = tag(needle, brands);
+    color = colorWord(needle);
+}
+bool ItemQuery::matches(const Record& p) const {
+    if (needle.empty()) return true;
+    auto item = fold(p.item);
+    if (item.find(needle) != wstring::npos) return true;
+    // 同义词不能吞掉其他明确条件。例如“华为白色耳机”需要同时满足三个条件。
+    if ((object >= 0 || brand >= 0) && (object < 0 || object == tag(item, objectNames)) &&
+        (brand < 0 || brand == tag(p.brand.empty() ? item : fold(p.brand), brands)) &&
+        (color.empty() || color == colorOf(p)))
         return true;
-    int object = tag(q, objectNames);
-    if (object >= 0 && object == tag(fold(p.item), objectNames)) return true;
-    int brand = tag(q, brands);
-    return brand >= 0 && brand == tag(fold(p.brand), brands);
+    for (const auto* field : {&p.category, &p.brand, &p.color, &p.description})
+        if (fold(*field).find(needle) != wstring::npos) return true;
+    return false;
+}
+bool textMatches(const Record& p, const wstring& query) {
+    return ItemQuery(query).matches(p);
 }
 
 vector<Match> rankMatches(const Record& source, const vector<Record>& records, const Network& net,

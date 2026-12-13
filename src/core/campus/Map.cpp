@@ -241,6 +241,7 @@ vector<int> visibleRecords(const vector<Record>& records, const Filter& f, const
                            const Network& net) {
     vector<bool> along;
     if (f.along) along = net.corridor(stops, f.radius);
+    const ItemQuery keyword(f.item);
     vector<int> result;
     for (int i = 0; i < int(records.size()); ++i) {
         auto& rec = records[i];
@@ -251,7 +252,7 @@ vector<int> visibleRecords(const vector<Record>& records, const Filter& f, const
         if (f.level && f.level != rec.level) continue;
         if (f.zone >= 0 && f.zone != rec.zone) continue;
         if (rec.minutes < f.after || rec.minutes > f.before) continue;
-        if (!f.item.empty() && !textMatches(rec, f.item)) continue;
+        if (!keyword.matches(rec)) continue;
         if (f.along && !along.at(rec.place)) continue;
         result.push_back(i);
     }

@@ -8,6 +8,7 @@ void claimTests();
 void adminTests();
 void collaborationTests();
 void longIdleTest();
+void measureData();
 void workspaceTests();
 int mapTests();
 int sceneTests(bool forceCpu);
@@ -17,6 +18,10 @@ int wmain(int argc, wchar_t** argv) try {
     if (argc == 3 && std::wstring(argv[1]) == L"--peer") return peerTest(argv[2]);
     if (argc == 2 && std::wstring(argv[1]) == L"--long-idle") {
         longIdleTest();
+        return 0;
+    }
+    if (argc == 2 && std::wstring(argv[1]) == L"--measure") {
+        measureData();
         return 0;
     }
     accountTests();

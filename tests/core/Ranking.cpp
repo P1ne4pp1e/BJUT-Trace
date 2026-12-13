@@ -63,6 +63,15 @@ void rankingTests() {
     expect(textMatches(good, L"蓝牙耳机") && textMatches(good, L"苹果"),
            "search understands brand and item aliases");
     expect(!textMatches(wrong, L"蓝牙耳机"), "brand does not imply object type");
+    expect(!textMatches(good, L"黑色耳机") && textMatches(good, L"白色耳机"), "color narrows an alias search");
+    expect(!textMatches(good, L"华为蓝牙耳机") && !textMatches(wrong, L"苹果耳机"),
+           "brand and object must both match");
+    expect(textMatches(good, L"苹果 白色 耳机"), "compound query resolves item, color and brand");
+    expect(textMatches(good, L"蓝牙耳机"), "Bluetooth is not a blue color request");
+    auto named = good;
+    named.description = L"塞在眼镜盒内";
+    expect(textMatches(named, L"眼镜盒"), "literal description still searchable");
+    expect(!textMatches(good, L"AirPods 3"), "model numbers narrow an alias search");
     Record card = good;
     card.category = L"证件卡片";
     card.item = L"校园卡套";
